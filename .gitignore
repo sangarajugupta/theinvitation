@@ -1,0 +1,28 @@
+# macOS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Dependencies & builds
+node_modules/
+.next/
+dist/
+build/
+out/
+coverage/
+
+# Environment & secrets (never commit API keys, Razorpay secrets, WhatsApp tokens)
+.env
+.env.*
+!.env.example
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Customer data (manual launch) — keep out of git
+data/customers/

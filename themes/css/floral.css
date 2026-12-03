@@ -1,0 +1,103 @@
+/* 2. Floral Pastel — blush + sage */
+.invite-root.floral {
+  background: #fff8f5;
+  color: #5b4a4a;
+  font-family: Poppins, sans-serif;
+}
+
+.invite-root.floral .hero {
+  background:
+    radial-gradient(circle at 0% 0%, #f9c9d4 0 70px, transparent 71px),
+    radial-gradient(circle at 12% 8%, #fbe1e7 0 60px, transparent 61px),
+    radial-gradient(circle at 100% 100%, #f9c9d4 0 80px, transparent 81px),
+    radial-gradient(circle at 85% 92%, #d8ecd9 0 60px, transparent 61px),
+    radial-gradient(circle at 100% 0%, #d8ecd9 0 50px, transparent 51px),
+    #fff8f5;
+}
+
+.invite-root.floral .ornament {
+  font-size: 40px;
+}
+
+.invite-root.floral .small {
+  letter-spacing: 3px;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #c47a8a;
+}
+
+.invite-root.floral .names {
+  font-family: "Great Vibes", cursive;
+  font-size: 58px;
+  color: #b85c72;
+}
+
+.invite-root.floral .amp {
+  font-family: "Great Vibes", cursive;
+  font-size: 34px;
+  color: #8fb996;
+}
+
+.invite-root.floral .date {
+  font-family: "Playfair Display", serif;
+  font-size: 18px;
+}
+
+.invite-root.floral h3 {
+  font-family: "Playfair Display", serif;
+  font-size: 26px;
+  color: #b85c72;
+}
+
+.invite-root.floral .divider {
+  color: #8fb996;
+  margin: 6px 0;
+}
+
+.invite-root.floral .card {
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(184, 92, 114, 0.12);
+  border-top: 4px solid #f2a7b8;
+}
+
+.invite-root.floral .card h4 {
+  font-family: "Playfair Display", serif;
+  color: #b85c72;
+}
+
+.invite-root.floral .btn,
+.invite-root.floral .play {
+  background: #b85c72;
+  color: #fff;
+}
+
+.invite-root.floral .count div {
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(184, 92, 114, 0.12);
+}
+
+.invite-root.floral .count b {
+  color: #b85c72;
+}
+
+.invite-root.floral .rsvp-opts button {
+  color: #b85c72;
+  border-color: #f2a7b8;
+}
+
+.invite-root.floral .rsvp-opts button.on {
+  background: #b85c72;
+  color: #fff;
+}
+
+.invite-root.floral .wish {
+  background: #fdeef1;
+}
+
+.invite-root.floral .dots {
+  color: #b85c72;
+}
+
+.invite-root.floral section:nth-child(even) {
+  background: #fdf0ec;
+}

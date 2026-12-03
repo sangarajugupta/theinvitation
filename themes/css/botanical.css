@@ -1,0 +1,104 @@
+/* 9. Cozy Botanical — sage + cream */
+.invite-root.botanical {
+  background: #f4f1e8;
+  color: #2f3e2f;
+  font-family: Nunito, sans-serif;
+}
+
+.invite-root.botanical .hero {
+  background:
+    radial-gradient(ellipse 90px 160px at 0% 10%, #a9c4a0 60%, transparent 61%),
+    radial-gradient(ellipse 70px 120px at 12% 0%, #cfe0c6 60%, transparent 61%),
+    radial-gradient(ellipse 100px 170px at 100% 92%, #a9c4a0 60%, transparent 61%),
+    radial-gradient(ellipse 70px 120px at 88% 100%, #cfe0c6 60%, transparent 61%),
+    #f4f1e8;
+}
+
+.invite-root.botanical .ornament {
+  font-size: 42px;
+}
+
+.invite-root.botanical .small {
+  font-size: 12px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #6d8a66;
+}
+
+.invite-root.botanical .names {
+  font-family: Fraunces, serif;
+  font-style: italic;
+  font-size: 50px;
+  color: #3f6b4a;
+}
+
+.invite-root.botanical .amp {
+  font-size: 18px;
+  color: #b08d57;
+}
+
+.invite-root.botanical .date {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.invite-root.botanical .divider {
+  color: #8fb996;
+}
+
+.invite-root.botanical h3 {
+  font-family: Fraunces, serif;
+  font-style: italic;
+  font-size: 28px;
+  color: #3f6b4a;
+}
+
+.invite-root.botanical .card {
+  background: #fff;
+  border-top: 4px solid #8fb996;
+  box-shadow: 0 8px 20px rgba(63, 107, 74, 0.08);
+}
+
+.invite-root.botanical .card h4 {
+  font-family: Fraunces, serif;
+  font-style: italic;
+  color: #3f6b4a;
+}
+
+.invite-root.botanical .btn,
+.invite-root.botanical .play {
+  background: #3f6b4a;
+  color: #fff;
+}
+
+.invite-root.botanical .count div {
+  background: #fff;
+  border: 1px solid #cfe0c6;
+}
+
+.invite-root.botanical .count b {
+  color: #3f6b4a;
+}
+
+.invite-root.botanical .rsvp-opts button {
+  border-color: #8fb996;
+  color: #3f6b4a;
+}
+
+.invite-root.botanical .rsvp-opts button.on {
+  background: #3f6b4a;
+  color: #fff;
+}
+
+.invite-root.botanical .wish {
+  background: #e9f0e3;
+}
+
+.invite-root.botanical .dots {
+  color: #3f6b4a;
+}
+
+.invite-root.botanical section:nth-child(even) {
+  background: #ebe7da;
+}

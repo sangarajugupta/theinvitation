@@ -1,0 +1,126 @@
+/* 6. Midnight Gold — elegant (adult milestone) */
+.invite-root.midnight {
+  background: #0d0d12;
+  color: #e8e6e1;
+  font-family: Montserrat, sans-serif;
+}
+
+.invite-root.midnight .hero {
+  background:
+    radial-gradient(circle, rgba(233, 200, 106, 0.5) 1px, transparent 2px) 0 0 / 34px 34px,
+    radial-gradient(circle, rgba(233, 200, 106, 0.3) 1px, transparent 2px) 17px 17px / 50px 50px,
+    radial-gradient(circle at 50% 40%, rgba(233, 200, 106, 0.18), transparent 60%),
+    #0d0d12;
+}
+
+.invite-root.midnight .ornament {
+  font-size: 30px;
+  color: #e9c86a;
+  letter-spacing: 10px;
+}
+
+.invite-root.midnight .small {
+  font-size: 11px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: #e9c86a;
+}
+
+.invite-root.midnight .names {
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 84px;
+  letter-spacing: 4px;
+  background: linear-gradient(#f7e08a, #b8892b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.invite-root.midnight .amp {
+  font-family: "Playfair Display", serif;
+  font-style: italic;
+  font-size: 24px;
+  color: #e9c86a;
+}
+
+.invite-root.midnight .date {
+  font-size: 13px;
+  letter-spacing: 4px;
+}
+
+.invite-root.midnight .divider {
+  color: #e9c86a;
+  letter-spacing: 8px;
+}
+
+.invite-root.midnight h3 {
+  font-family: "Bebas Neue", sans-serif;
+  font-weight: 400;
+  letter-spacing: 3px;
+  font-size: 30px;
+  color: #e9c86a;
+}
+
+.invite-root.midnight .card {
+  background: #17171f;
+  border: 1px solid #2c2c38;
+}
+
+.invite-root.midnight .card h4 {
+  font-family: "Bebas Neue", sans-serif;
+  font-weight: 400;
+  letter-spacing: 2px;
+  font-size: 26px;
+  color: #e9c86a;
+}
+
+.invite-root.midnight .btn,
+.invite-root.midnight .play {
+  background: linear-gradient(135deg, #f7e08a, #b8892b);
+  color: #0d0d12;
+}
+
+.invite-root.midnight .count div {
+  border: 1px solid #e9c86a;
+}
+
+.invite-root.midnight .count b {
+  font-family: "Bebas Neue", sans-serif;
+  font-weight: 400;
+  font-size: 30px;
+  color: #e9c86a;
+}
+
+.invite-root.midnight .rsvp-opts button {
+  border-color: #e9c86a;
+  color: #e9c86a;
+}
+
+.invite-root.midnight .rsvp-opts button.on {
+  background: #e9c86a;
+  color: #0d0d12;
+}
+
+.invite-root.midnight input,
+.invite-root.midnight textarea {
+  background: #17171f;
+  border-color: #2c2c38;
+}
+
+.invite-root.midnight .wish {
+  background: #17171f;
+  border-left: 3px solid #e9c86a;
+}
+
+.invite-root.midnight .track,
+.invite-root.midnight .video {
+  border: 1px solid #e9c86a;
+}
+
+.invite-root.midnight .dots {
+  color: #e9c86a;
+}
+
+.invite-root.midnight section:nth-child(even) {
+  background: #121219;
+}

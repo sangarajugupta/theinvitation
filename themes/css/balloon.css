@@ -1,0 +1,119 @@
+/* 5. Balloon Pastel — soft & dreamy (baby / first birthday) */
+.invite-root.balloon {
+  background: #f3f7ff;
+  color: #46507a;
+  font-family: Quicksand, sans-serif;
+}
+
+.invite-root.balloon .hero {
+  background:
+    radial-gradient(ellipse 120px 50px at 20% 15%, #fff 60%, transparent 61%),
+    radial-gradient(ellipse 150px 60px at 85% 30%, #fff 60%, transparent 61%),
+    radial-gradient(ellipse 130px 50px at 30% 88%, #fff 60%, transparent 61%),
+    linear-gradient(#dbe7ff, #f6e9ff);
+}
+
+.invite-root.balloon .ornament {
+  font-size: 50px;
+  letter-spacing: -10px;
+}
+
+.invite-root.balloon .small {
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #8a93c2;
+  font-weight: 600;
+}
+
+.invite-root.balloon .names {
+  font-family: Pacifico, cursive;
+  font-size: 54px;
+  color: #6c7bd9;
+}
+
+.invite-root.balloon .amp {
+  font-size: 20px;
+  font-weight: 600;
+  color: #f59ac0;
+}
+
+.invite-root.balloon .date {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.invite-root.balloon .divider {
+  color: #f59ac0;
+}
+
+.invite-root.balloon h3 {
+  font-family: Pacifico, cursive;
+  font-weight: 400;
+  font-size: 28px;
+  color: #6c7bd9;
+}
+
+.invite-root.balloon .card {
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 10px 30px rgba(108, 123, 217, 0.15);
+}
+
+.invite-root.balloon .card h4 {
+  color: #6c7bd9;
+}
+
+.invite-root.balloon .btn,
+.invite-root.balloon .play {
+  background: #6c7bd9;
+  color: #fff;
+}
+
+.invite-root.balloon .count div {
+  background: #fff;
+  border-radius: 50%;
+  width: 66px;
+  height: 66px;
+  padding: 14px 0;
+  box-shadow: 0 6px 16px rgba(108, 123, 217, 0.15);
+}
+
+.invite-root.balloon .count b {
+  font-size: 20px;
+  color: #6c7bd9;
+}
+
+.invite-root.balloon .count span {
+  font-size: 9px;
+}
+
+.invite-root.balloon .rsvp-opts button {
+  color: #6c7bd9;
+  border-color: #c9d1f5;
+  border-radius: 999px;
+}
+
+.invite-root.balloon .rsvp-opts button.on {
+  background: #f59ac0;
+  color: #fff;
+  border-color: #f59ac0;
+}
+
+.invite-root.balloon .wish {
+  background: #fff;
+}
+
+.invite-root.balloon .track,
+.invite-root.balloon .video {
+  border-radius: 28px;
+}
+
+.invite-root.balloon .dots {
+  color: #6c7bd9;
+}
+
+.invite-root.balloon section:nth-child(even) {
+  background: #eaf1ff;
+}

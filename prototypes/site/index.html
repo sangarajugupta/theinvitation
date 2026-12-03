@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>theInvitation — Your invite, as a website</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink: #1d1b1a; --muted: #6b6560; --bg: #fffaf5; --card: #fff; --line: #eee4da; --brand: #b4453a; --brand-2: #d98b3a; --wa: #25d366; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 22px; border-radius: 999px; font-weight: 600; font-size: 15px; border: none; cursor: pointer; text-decoration: none; font-family: inherit; }
+  .btn.primary { background: var(--brand); color: #fff; }
+  .btn.ghost { background: #fff; border: 1px solid var(--line); }
+  .btn.wa { background: var(--wa); color: #fff; }
+  .tag { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #fbe9e2; color: var(--brand); font-size: 13px; font-weight: 600; }
+  h2.title { font-family: "Playfair Display", serif; font-size: clamp(28px, 4vw, 42px); margin: 10px 0 12px; }
+  p.lead { color: var(--muted); font-size: 17px; line-height: 1.6; }
+  section.block { padding: 80px 0; }
+  .center { text-align: center; }
+
+  /* Prototype switcher */
+  .proto { position: sticky; top: 0; z-index: 50; background: #1d1b1a; color: #fff; font-size: 13px; }
+  .proto .wrap { display: flex; gap: 6px; align-items: center; padding: 8px 24px; flex-wrap: wrap; }
+  .proto b { margin-right: 8px; opacity: .7; font-weight: 500; }
+  .proto a { padding: 6px 12px; border-radius: 999px; text-decoration: none; opacity: .75; }
+  .proto a.on { background: #fff; color: #1d1b1a; opacity: 1; }
+
+  /* Header */
+  header { border-bottom: 1px solid var(--line); background: rgba(255,250,245,.9); backdrop-filter: blur(8px); position: sticky; top: 37px; z-index: 40; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .logo { font-family: "Playfair Display", serif; font-size: 24px; font-weight: 600; text-decoration: none; }
+  .logo span { color: var(--brand); font-style: italic; }
+  nav.links a { margin-left: 22px; font-size: 14px; text-decoration: none; color: var(--muted); }
+
+  .page { display: none; }
+  .page.on { display: block; }
+
+  /* Phone preview iframe (375x760 scaled to 80%) */
+  .phone-box { width: 300px; height: 608px; overflow: hidden; margin: 0 auto; }
+  .phone-frame { width: 375px; height: 760px; border: 0; transform: scale(.8); transform-origin: top left; }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding: 36px 24px 30px; }
+  .hero h1 { font-family: "Playfair Display", serif; font-size: clamp(36px, 4.6vw, 54px); line-height: 1.05; margin: 14px 0 12px; }
+  .hero h1 em { color: var(--brand); }
+  .hero .lead { font-size: 16px; }
+  .price-pill { display: inline-flex; align-items: baseline; gap: 10px; margin: 14px 0 18px; }
+  .price-pill b { font-size: 34px; }
+  .price-pill s { color: var(--muted); }
+  .ticks { list-style: none; display: flex; gap: 18px; flex-wrap: wrap; margin-top: 18px; color: var(--muted); font-size: 13px; }
+  .ticks li::before { content: "✓ "; color: var(--wa); font-weight: 800; }
+
+  /* Hero: occasion picker */
+  .pick-label { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; }
+  .occ-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .occ-pill { position: relative; overflow: hidden; border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 12px 12px 14px; cursor: pointer; text-align: left; font-family: inherit; transition: all .2s; }
+  .occ-pill:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.06); }
+  .occ-pill .e { font-size: 26px; display: block; }
+  .occ-pill b { display: block; font-size: 14px; margin-top: 4px; color: var(--ink); }
+  .occ-pill small { font-size: 12px; color: var(--muted); }
+  .occ-pill.on { border-color: var(--brand); background: #fff4ef; box-shadow: inset 0 0 0 1px var(--brand); }
+  .occ-pill .pbar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--brand); }
+  .occ-pill.on.auto .pbar { animation: fill 5s linear forwards; }
+  @keyframes fill { to { width: 100%; } }
+
+  /* Hero: phone fan (3 real theme previews) */
+  .fan-wrap { text-align: center; }
+  .fan { position: relative; height: 600px; max-width: 540px; margin: 0 auto; }
+  .slot { position: absolute; top: 0; overflow: hidden; border-radius: 34px; transition: opacity .4s, transform .4s; filter: drop-shadow(0 24px 30px rgba(0,0,0,.18)); }
+  .slot iframe { width: 375px; height: 760px; border: 0; transform-origin: top left; pointer-events: none; }
+  .slot.center { left: 50%; width: 289px; height: 585px; transform: translateX(-50%); z-index: 3; }
+  .slot.center iframe { transform: scale(.77); pointer-events: auto; }
+  .slot.side { top: 64px; width: 214px; height: 433px; z-index: 1; opacity: .92; cursor: pointer; }
+  .slot.side iframe { transform: scale(.57); }
+  .slot.left { left: 0; transform: rotate(-7deg); }
+  .slot.right { right: 0; transform: rotate(7deg); }
+  .slot.side:hover { opacity: 1; }
+  .slot.hide { opacity: 0; pointer-events: none; }
+  .fan-themes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+  .fan-themes button { padding: 8px 14px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; border: 1px solid #e5ddd3; transition: transform .2s; }
+  .fan-themes button.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .fan-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 40px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; text-align: left; }
+  .step .n { width: 36px; height: 36px; border-radius: 50%; background: #fbe9e2; color: var(--brand); display: grid; place-items: center; font-weight: 800; margin-bottom: 14px; }
+  .step h4 { margin-bottom: 6px; }
+  .step p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+  /* Themes */
+  .theme-tabs { display: flex; gap: 10px; justify-content: center; margin: 28px 0; flex-wrap: wrap; }
+  .theme-tabs button { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-family: inherit; font-weight: 600; }
+  .theme-tabs button.on { background: var(--ink); color: #fff; }
+  .theme-tabs.cat button { font-size: 16px; padding: 12px 22px; }
+  .theme-tabs.cat button.on { background: var(--brand); border-color: var(--brand); }
+  .occasions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 36px; }
+  .occasion { border-radius: 24px; padding: 30px 24px; text-align: left; cursor: pointer; border: 1px solid var(--line); transition: transform .2s; }
+  .occasion:hover { transform: translateY(-4px); }
+  .occasion .em { font-size: 44px; }
+  .occasion h3 { font-family: "Playfair Display", serif; font-size: 26px; margin: 10px 0 6px; }
+  .occasion p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .occasion .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0; }
+  .occasion .chips span { padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .occasion b { color: var(--brand); font-size: 14px; }
+
+  /* Features */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
+  .feature { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 26px; text-align: left; }
+  .feature .ic { font-size: 28px; }
+  .feature h4 { margin: 12px 0 6px; font-size: 17px; }
+  .feature p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+
+  /* Pricing */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 40px auto 0; max-width: 860px; }
+  .plan { border-radius: 24px; padding: 32px; text-align: left; border: 1px solid var(--line); background: #fff; }
+  .plan.best { background: var(--ink); color: #fff; border: none; position: relative; }
+  .plan.best::after { content: "Best value"; position: absolute; top: -12px; right: 24px; background: var(--brand-2); color: #fff; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+  .plan .amt { font-size: 44px; font-weight: 800; margin: 10px 0; }
+  .plan ul { list-style: none; margin: 18px 0 24px; }
+  .plan li { padding: 8px 0; font-size: 15px; border-bottom: 1px dashed rgba(128,128,128,.25); }
+  .plan.bad li::before { content: "✗  "; color: #c0392b; }
+  .plan.best li::before { content: "✓  "; color: var(--wa); }
+
+  /* FAQ */
+  details { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; margin-top: 12px; text-align: left; }
+  summary { font-weight: 600; cursor: pointer; }
+  details p { color: var(--muted); margin-top: 10px; line-height: 1.6; }
+
+  .cta { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; border-radius: 32px; padding: 60px 30px; text-align: center; }
+  .cta h2 { font-family: "Playfair Display", serif; font-size: clamp(28px, 4vw, 44px); }
+  .cta .btn { background: #fff; color: var(--brand); margin-top: 24px; }
+  footer { padding: 40px 0; color: var(--muted); font-size: 13px; text-align: center; }
+
+  /* Login */
+  .auth { max-width: 420px; margin: 70px auto; background: #fff; border: 1px solid var(--line); border-radius: 28px; padding: 36px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.06); }
+  .auth h2 { font-family: "Playfair Display", serif; font-size: 30px; margin: 12px 0 8px; }
+  .auth p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .field { display: flex; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 22px 0 14px; }
+  .field span { padding: 14px; background: #f7f1ea; font-weight: 600; }
+  .field input { flex: 1; border: none; padding: 14px; font-size: 16px; outline: none; font-family: inherit; }
+  .otp { display: flex; gap: 8px; justify-content: center; margin: 22px 0 14px; }
+  .otp input { width: 48px; height: 56px; text-align: center; font-size: 22px; border: 1px solid var(--line); border-radius: 12px; font-family: inherit; }
+  .auth .btn { width: 100%; justify-content: center; }
+  .small-note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+
+  /* Studio */
+  .studio { display: grid; grid-template-columns: 1fr 340px; gap: 30px; padding: 30px 0 60px; align-items: start; }
+  .studio-top { display: flex; justify-content: space-between; align-items: center; padding-top: 30px; flex-wrap: wrap; gap: 12px; }
+  .studio-top h2 { font-family: "Playfair Display", serif; font-size: 30px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 24px; margin-bottom: 18px; }
+  .panel h3 { font-size: 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .panel input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font-family: inherit; font-size: 14px; background: #fffdfb; }
+  .ev { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; margin-bottom: 10px; }
+  .photos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .photos div { aspect-ratio: 1; border-radius: 12px; background-size: cover; background-position: center; background-color: #f3eeea; }
+  .photos .add { border: 2px dashed var(--line); display: grid; place-items: center; color: var(--muted); font-size: 24px; cursor: pointer; }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatches button { min-width: 120px; }
+  .swatches button { flex: 1; padding: 12px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 13px; }
+  .swatches button.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .toggles span { padding: 8px 12px; border-radius: 999px; font-size: 13px; background: #eaf7ee; color: #1f7a3d; font-weight: 600; cursor: pointer; }
+  .toggles span.off { background: #f3eeea; color: var(--muted); text-decoration: line-through; }
+  .link-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .link-row code { color: var(--brand); font-size: 13px; }
+  .preview { position: sticky; top: 130px; text-align: center; }
+  .preview p { color: var(--muted); font-size: 12px; margin-top: 8px; }
+
+  /* Dashboard */
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 24px 0; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+  .stat b { font-size: 30px; display: block; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .yes { background: #eaf7ee; color: #1f7a3d; } .maybe { background: #fff4e0; color: #a86a00; } .no { background: #fdeaea; color: #b3261e; }
+  .bar { height: 8px; background: #f3eeea; border-radius: 99px; overflow: hidden; margin-bottom: 16px; }
+  .bar i { display: block; height: 100%; background: var(--brand); }
+  .dash-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+
+  /* Modal + toast */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; place-items: center; z-index: 100; }
+  .modal.on { display: grid; }
+  .modal .box { background: #fff; border-radius: 24px; padding: 30px; width: 360px; text-align: center; }
+  .modal .amt { font-size: 40px; font-weight: 800; margin: 10px 0; }
+  .upi { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
+  .upi span { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; font-weight: 600; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--ink); color: #fff; padding: 14px 20px; border-radius: 14px; font-size: 14px; transition: transform .3s; z-index: 120; }
+  .toast.on { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 900px) {
+    .hero, .studio, .dash-grid, .compare { grid-template-columns: 1fr; }
+    .occasions { grid-template-columns: 1fr 1fr; }
+    .fan { height: 520px; }
+    .slot.center { width: 250px; height: 506px; }
+    .slot.center iframe { transform: scale(.666); }
+    .slot.side { width: 180px; height: 365px; top: 60px; }
+    .slot.side iframe { transform: scale(.48); }
+    .steps, .features { grid-template-columns: 1fr 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    nav.links { display: none; }
+    .preview { position: static; }
+  }
+  @media (max-width: 560px) { .steps, .features, .occasions { grid-template-columns: 1fr; } .ev, .grid2 { grid-template-columns: 1fr; } .occ-pills { grid-template-columns: 1fr 1fr; } .slot.side { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- Prototype screen switcher (not part of the real site) -->
+<div class="proto"><div class="wrap">
+  <b>Prototype screens:</b>
+  <a href="#home">1 · Home page</a>
+  <a href="#login">2 · WhatsApp login</a>
+  <a href="#studio">3 · Studio (editor)</a>
+  <a href="#dashboard">4 · Dashboard</a>
+  <a href="../designs/index.html" target="_blank">5 · All 11 themes ↗</a>
+</div></div>
+
+<header><div class="wrap">
+  <a class="logo" href="#home">the<span>Invitation</span></a>
+  <nav class="links" id="navLinks">
+    <a href="#home" data-scroll="how">How it works</a>
+    <a href="#home" data-scroll="themes">Themes</a>
+    <a href="#home" data-scroll="features">Features</a>
+    <a href="#home" data-scroll="pricing">Pricing</a>
+    <a href="#home" data-scroll="faq">FAQ</a>
+    <a class="btn primary" href="#login" style="padding:10px 18px;color:#fff">Create invite</a>
+  </nav>
+</div></header>
+
+<!-- ================= 1. HOME ================= -->
+<div class="page" id="page-home">
+  <div class="wrap hero">
+    <div>
+      <span class="tag">💌 4 occasions · 11 themes · one price</span>
+      <h1>Your invitation,<br/>now a <em>website.</em></h1>
+      <p class="lead">One link your guests actually open — events, maps, photos, video, RSVP and UPI gifts. Shared on WhatsApp in a minute.</p>
+
+      <p class="pick-label">1 · Choose your occasion</p>
+      <div class="occ-pills" id="heroOcc"></div>
+
+      <div class="price-pill"><b>₹199</b><s>₹999</s><span class="tag">All themes included</span></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <a class="btn primary" href="#login" id="heroCta">Create my invite →</a>
+        <a class="btn ghost" href="../designs/index.html" target="_blank">See all 11 themes</a>
+      </div>
+      <ul class="ticks"><li>Ready in 5 minutes</li><li>WhatsApp login</li><li>No app for guests</li></ul>
+    </div>
+
+    <div class="fan-wrap">
+      <p class="pick-label" style="margin-top:0">2 · Pick a theme <span id="heroOccName" style="color:var(--brand)"></span></p>
+      <div class="fan" id="fan">
+        <div class="slot side left"><iframe title="Theme preview" tabindex="-1"></iframe></div>
+        <div class="slot center"><iframe title="Theme preview"></iframe></div>
+        <div class="slot side right"><iframe title="Theme preview" tabindex="-1"></iframe></div>
+      </div>
+      <div class="fan-themes" id="heroThemes"></div>
+      <p class="fan-note">Scroll inside the middle phone — it's the real page your guests will see.</p>
+    </div>
+  </div>
+
+  <section class="block center" id="occasions" style="padding-top:20px"><div class="wrap">
+    <span class="tag">Occasions</span>
+    <h2 class="title">One invite maker. Every celebration.</h2>
+    <p class="lead">4 occasions, 11 themes — and every theme is included for ₹199.</p>
+    <div class="occasions" id="occasionCards"></div>
+  </div></section>
+
+  <section class="block center" id="how"><div class="wrap">
+    <span class="tag">How it works</span>
+    <h2 class="title">Login. Fill. Pay. Share.</h2>
+    <p class="lead">No password, no app. Your WhatsApp number is your account.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h4>Login with WhatsApp</h4><p>Enter your number and the OTP we send on WhatsApp.</p></div>
+      <div class="step"><div class="n">2</div><h4>Add your details</h4><p>Names, events, venues, photos, YouTube video and UPI QR.</p></div>
+      <div class="step"><div class="n">3</div><h4>Pay ₹199 by UPI</h4><p>One-time payment. All themes included.</p></div>
+      <div class="step"><div class="n">4</div><h4>Share your links</h4><p>Different links for friends, office and family — each with its own events.</p></div>
+    </div>
+  </div></section>
+
+  <section class="block center" id="themes" style="background:#fff"><div class="wrap">
+    <span class="tag">Themes</span>
+    <h2 class="title">Pick a look. Make it yours.</h2>
+    <p class="lead">Choose your occasion, then a theme. Scroll inside the phone — it's the real page your guests will see.</p>
+    <div class="theme-tabs cat" id="catTabs"></div>
+    <div class="theme-tabs" id="themeTabs"></div>
+    <div class="phone-box"><iframe class="phone-frame" id="themePreview" src="../designs/index.html?theme=royal&embed=1" title="Theme preview"></iframe></div>
+    <p style="margin-top:20px"><a href="../designs/index.html" target="_blank">See all 11 themes side by side ↗</a></p>
+  </div></section>
+
+  <section class="block center" id="features"><div class="wrap">
+    <span class="tag">Features</span>
+    <h2 class="title">Not just an invite. Your event mate.</h2>
+    <div class="features">
+      <div class="feature"><div class="ic">✅</div><h4>RSVP in one tap</h4><p>Guests say yes, no or maybe and how many are coming. Live headcount for you.</p></div>
+      <div class="feature"><div class="ic">📍</div><h4>Map directions</h4><p>Every function gets its own venue and a Google Maps button.</p></div>
+      <div class="feature"><div class="ic">📸</div><h4>Photo carousel</h4><p>Share your favourite moments with captions — swipe-friendly on phones.</p></div>
+      <div class="feature"><div class="ic">🎬</div><h4>YouTube video</h4><p>Paste your pre-wedding film link. It plays right inside the invite.</p></div>
+      <div class="feature"><div class="ic">💸</div><h4>Gifts by UPI</h4><p>Upload your QR. Blessings go straight to your bank — we never touch your money.</p></div>
+      <div class="feature"><div class="ic">🔗</div><h4>Links per group</h4><p>Friends see all events, office sees only the reception. Unlimited links.</p></div>
+      <div class="feature"><div class="ic">👀</div><h4>Who opened it</h4><p>See opens, RSVPs and wishes per link in your dashboard.</p></div>
+      <div class="feature"><div class="ic">💬</div><h4>Wishes wall</h4><p>Guests leave blessings you can keep forever.</p></div>
+      <div class="feature"><div class="ic">✏️</div><h4>Edit anytime</h4><p>Change anything — the same link updates instantly. No resending.</p></div>
+    </div>
+  </div></section>
+
+  <section class="block center" id="pricing" style="background:#fff"><div class="wrap">
+    <span class="tag">Pricing</span>
+    <h2 class="title">Why pay ₹3,000 for a video nobody watches?</h2>
+    <div class="compare">
+      <div class="plan bad">
+        <h3>Video / PDF invite</h3>
+        <div class="amt">₹3,000+</div>
+        <ul><li>Watched once, if at all</li><li>Days of editing</li><li>No idea who is coming</li><li>Guests still ask for location</li><li>Can't change after sharing</li></ul>
+      </div>
+      <div class="plan best">
+        <h3>theInvitation</h3>
+        <div class="amt">₹199 <s style="font-size:18px;opacity:.5">₹999</s></div>
+        <ul><li>All themes included</li><li>Live in 5 minutes</li><li>RSVP + live headcount</li><li>Maps, photos, video, UPI gifts</li><li>Unlimited links, edit anytime</li></ul>
+        <a class="btn primary" href="#login" style="width:100%;justify-content:center">Create my invite →</a>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="block center" id="faq"><div class="wrap" style="max-width:760px">
+    <span class="tag">FAQ</span>
+    <h2 class="title">Good questions.</h2>
+    <details open><summary>Which occasions can I create invites for?</summary><p>Weddings, birthdays (kids, first birthdays and milestone birthdays) housewarmings / Griha Pravesh, and <b>any other event</b> — festivals, get-togethers, reunions, naming ceremonies or office events. 11 themes in total, all included.</p></details>
+    <details><summary>Do my guests need to download an app or log in?</summary><p>No. Guests just open the link from WhatsApp. Only you log in, with your WhatsApp number.</p></details>
+    <details><summary>How many links can I create?</summary><p>Unlimited. One for friends, one for office, one for family — each with its own events, theme and sections.</p></details>
+    <details><summary>How do gifts work?</summary><p>Upload your UPI QR. Guests scan it and money goes straight to your account. We never hold your money.</p></details>
+    <details><summary>Can I change details after sharing?</summary><p>Yes. Edit anything in your studio and the same link updates instantly.</p></details>
+    <details><summary>Is it private?</summary><p>Only people with your link can see the invite. It is hidden from Google. RSVPs and wishes are visible only to you.</p></details>
+  </div></section>
+
+  <div class="wrap"><div class="cta">
+    <h2>Stop making videos. Start sharing a link.</h2>
+    <p style="opacity:.9;margin-top:10px">Your invite can be live before your chai gets cold. ☕</p>
+    <a class="btn" href="#login">Create my invite for ₹199 →</a>
+  </div></div>
+
+  <footer>© 2026 theInvitation · Privacy · Terms · Contact on WhatsApp</footer>
+</div>
+
+<!-- ================= 2. LOGIN ================= -->
+<div class="page" id="page-login">
+  <div class="auth" id="step1">
+    <div style="font-size:40px">💬</div>
+    <h2>Login with WhatsApp</h2>
+    <p>New here? This creates your account. No password needed.</p>
+    <div class="field"><span>🇮🇳 +91</span><input id="phone" inputmode="numeric" maxlength="10" placeholder="98765 43210" /></div>
+    <button class="btn wa" onclick="sendOtp()">Send OTP on WhatsApp</button>
+    <p class="small-note">We'll send a 6-digit code to your WhatsApp.</p>
+  </div>
+  <div class="auth" id="step2" style="display:none">
+    <div style="font-size:40px">🔐</div>
+    <h2>Enter the code</h2>
+    <p>Sent to WhatsApp <b id="phoneShown"></b> · <a href="#login" onclick="resetLogin()">Change</a></p>
+    <div class="otp" id="otp"></div>
+    <button class="btn primary" onclick="location.hash='studio'">Verify &amp; continue</button>
+    <p class="small-note">Didn't get it? Resend in 30s</p>
+  </div>
+</div>
+
+<!-- ================= 3. STUDIO ================= -->
+<div class="page" id="page-studio">
+  <div class="wrap">
+    <div class="studio-top">
+      <div><span class="tag">Your studio</span><h2 class="event-title">Ananya &amp; Rahul's Wedding</h2></div>
+      <div style="display:flex;gap:10px">
+        <a class="btn ghost" href="#dashboard">📊 Dashboard</a>
+        <button class="btn primary" onclick="openPay()">Publish · ₹199</button>
+      </div>
+    </div>
+
+    <div class="studio">
+      <div>
+        <div class="panel">
+          <h3>🎊 Occasion</h3>
+          <div class="swatches" id="occasionPick"></div>
+        </div>
+
+        <div class="panel">
+          <h3 id="detailsTitle">👫 The couple</h3>
+          <div class="grid2">
+            <div><label id="lb-n1">Bride's name</label><input id="in-n1" value="Ananya" /></div>
+            <div><label id="lb-n2">Groom's name</label><input id="in-n2" value="Rahul" /></div>
+            <div><label id="lb-date">Wedding date</label><input id="in-date" type="date" value="2027-02-14" /></div>
+            <div><label id="lb-city">City</label><input id="in-city" value="Hyderabad" /></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>🎨 Theme</h3>
+          <div class="swatches" id="swatches"></div>
+        </div>
+
+        <div class="panel">
+          <h3>📅 Events <button class="btn ghost" style="padding:6px 12px;font-size:13px">+ Add event</button></h3>
+          <div id="eventRows"></div>
+        </div>
+
+        <div class="panel">
+          <h3>📸 Photos &amp; video</h3>
+          <div class="photos" id="photoGrid"></div>
+          <div style="margin-top:14px"><label>YouTube video link</label><input value="https://www.youtube.com/watch?v=aqz-KE-bpKQ" /></div>
+        </div>
+
+        <div class="panel">
+          <h3>💸 Gifts</h3>
+          <div class="grid2">
+            <div><label>UPI ID</label><input value="ananya.rahul@upi" /></div>
+            <div><label>UPI QR</label><input type="file" accept="image/*" /></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>🔗 Share links <button class="btn ghost" style="padding:6px 12px;font-size:13px">+ New link</button></h3>
+          <div class="link-row"><div><b>Friends</b> · all events<br/><code>theinvitation.in/i/ar-friends</code></div><span class="tag">Royal</span><button class="btn wa share" style="padding:8px 14px;font-size:13px">Share</button></div>
+          <div class="link-row"><div><b>Office</b> · wedding only<br/><code>theinvitation.in/i/ar-office</code></div><span class="tag">Minimal</span><button class="btn wa share" style="padding:8px 14px;font-size:13px">Share</button></div>
+          <div class="link-row"><div><b>Family</b> · all events<br/><code>theinvitation.in/i/ar-family</code></div><span class="tag">Floral</span><button class="btn wa share" style="padding:8px 14px;font-size:13px">Share</button></div>
+          <div style="margin-top:16px"><label>Sections on the Friends link (tap to toggle)</label>
+            <div class="toggles" id="toggles"><span>Countdown</span><span>Photos</span><span>Video</span><span>RSVP</span><span>Gifts</span><span>Wishes</span><span class="off">Playlist</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview">
+        <div class="phone-box"><iframe class="phone-frame" id="livePreview" src="../designs/index.html?theme=royal&embed=1" title="Live preview"></iframe></div>
+        <p>Live preview — type names, date or city and watch it update</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 4. DASHBOARD ================= -->
+<div class="page" id="page-dashboard">
+  <div class="wrap" style="padding-bottom:60px">
+    <div class="studio-top">
+      <div><span class="tag">Dashboard</span><h2 class="event-title">Ananya &amp; Rahul's Wedding</h2></div>
+      <a class="btn ghost" href="#studio">✏️ Edit invite</a>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>248</b><span>👀 Opened</span></div>
+      <div class="stat"><b style="color:#1f7a3d">86</b><span>✅ Coming</span></div>
+      <div class="stat"><b style="color:#a86a00">12</b><span>🤔 Maybe</span></div>
+      <div class="stat"><b style="color:#b3261e">5</b><span>❌ Can't come</span></div>
+      <div class="stat"><b>214</b><span>👥 Total headcount</span></div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="panel">
+        <h3>Latest RSVPs <button class="btn ghost" style="padding:6px 12px;font-size:13px">⬇ Export CSV</button></h3>
+        <table>
+          <tr><th>Guest</th><th>Link</th><th>Status</th><th>People</th></tr>
+          <tr><td>Priya Sharma</td><td>Friends</td><td><span class="pill yes">Yes</span></td><td>2</td></tr>
+          <tr><td>Kiran Kumar</td><td>Family</td><td><span class="pill yes">Yes</span></td><td>4</td></tr>
+          <tr><td>Arjun Mehta</td><td>Office</td><td><span class="pill maybe">Maybe</span></td><td>1</td></tr>
+          <tr><td>Sneha Reddy</td><td>Friends</td><td><span class="pill yes">Yes</span></td><td>3</td></tr>
+          <tr><td>Vikram Rao</td><td>Office</td><td><span class="pill no">No</span></td><td>0</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="panel">
+          <h3>Opens by link</h3>
+          <p style="font-size:14px;margin-bottom:6px">Friends · 112</p><div class="bar"><i style="width:90%"></i></div>
+          <p style="font-size:14px;margin-bottom:6px">Family · 94</p><div class="bar"><i style="width:75%"></i></div>
+          <p style="font-size:14px;margin-bottom:6px">Office · 42</p><div class="bar"><i style="width:34%"></i></div>
+        </div>
+        <div class="panel">
+          <h3>Headcount per event</h3>
+          <table id="headcount">
+            <tr><td>Haldi</td><td><b>64</b></td></tr>
+            <tr><td>Sangeet</td><td><b>142</b></td></tr>
+            <tr><td>Wedding</td><td><b>214</b></td></tr>
+          </table>
+        </div>
+        <div class="panel">
+          <h3>Recent wishes</h3>
+          <p style="font-size:14px;line-height:1.6"><b>Priya:</b> So happy for you both! 💃<br/><b>Kiran Uncle:</b> Wishing you a lifetime of love.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment modal -->
+<div class="modal" id="pay"><div class="box">
+  <div style="font-size:36px">🔒</div>
+  <h3 style="margin-top:8px">Publish your invite</h3>
+  <div class="amt">₹199</div>
+  <p style="color:var(--muted);font-size:14px">One-time · All themes · Unlimited links</p>
+  <div class="upi"><span>GPay</span><span>PhonePe</span><span>Paytm</span><span>Any UPI</span></div>
+  <button class="btn primary" style="width:100%;justify-content:center" onclick="paid()">Pay with UPI (Razorpay)</button>
+  <p class="small-note"><a href="#studio" onclick="closePay()">Cancel</a></p>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Simple hash router for the prototype
+  function route() {
+    const id = (location.hash || "#home").slice(1);
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + id));
+    document.querySelectorAll(".proto a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+    document.getElementById("navLinks").style.visibility = id === "home" ? "visible" : "hidden";
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+  route();
+
+  document.querySelectorAll("[data-scroll]").forEach(a => a.onclick = e => {
+    e.preventDefault();
+    if (location.hash !== "#home") location.hash = "home";
+    setTimeout(() => document.getElementById(a.dataset.scroll).scrollIntoView({ behavior: "smooth" }), 50);
+  });
+
+  // Occasions and their themes (must match THEMES in ../designs/index.html)
+  const OCCASIONS = {
+    wedding: {
+      label: "Wedding", emoji: "💍", blurb: "Haldi, sangeet, wedding & reception — every function with its own venue.",
+      detailsTitle: "👫 The couple", labels: ["Bride's name", "Groom's name", "Wedding date", "City"],
+      defaults: ["Ananya", "Rahul", "2027-02-14", "Hyderabad"], time: "09:30",
+      title: (a, b) => `${a} & ${b}'s Wedding`,
+      events: [["Haldi", "12 Feb, 10:00 AM", "Jubilee Hills"], ["Sangeet", "13 Feb, 7:00 PM", "Taj Krishna"], ["Wedding", "14 Feb, 9:30 AM", "N Convention"]],
+      headcount: [64, 142, 214],
+      themes: [["royal", "👑 Royal", "#5a0f1c", "#f3d77a"], ["floral", "🌸 Floral Pastel", "#fdeef1", "#b85c72"], ["minimal", "◻️ Minimal Modern", "#fafaf8", "#111"]],
+    },
+    birthday: {
+      label: "Birthday", emoji: "🎂", blurb: "Kids' parties, first birthdays and milestone 30th / 50th celebrations.",
+      detailsTitle: "🎈 Birthday details", labels: ["Name", "Turning (e.g. One, 30)", "Party date", "City"],
+      defaults: ["Aarav", "One", "2026-12-20", "Bengaluru"], time: "17:00",
+      title: (a, b) => `${a}'s Birthday`,
+      events: [["Cake Cutting", "20 Dec, 5:00 PM", "The Grand Banquet"], ["Music & Games", "20 Dec, 6:00 PM", "The Grand Banquet"], ["Dinner", "20 Dec, 8:00 PM", "The Grand Banquet"]],
+      headcount: [58, 58, 52],
+      themes: [["confetti", "🎉 Confetti Pop", "#fff7e0", "#ff4f81"], ["balloon", "🎈 Balloon Pastel", "#eaf1ff", "#6c7bd9"], ["midnight", "✦ Midnight Gold", "#0d0d12", "#e9c86a"]],
+    },
+    housewarming: {
+      label: "Housewarming", emoji: "🏡", blurb: "Griha Pravesh puja, muhurtham and lunch — with directions to your new home.",
+      detailsTitle: "🏡 Your new home", labels: ["Occasion", "Family name", "Date", "Area / City"],
+      defaults: ["Housewarming", "The Sharmas", "2027-01-18", "Whitefield, Bengaluru"], time: "07:00",
+      title: (a, b) => `${b} · ${a}`,
+      events: [["Ganesh Puja", "18 Jan, 7:00 AM", "Flat 402, Prestige Lakeside"], ["Griha Pravesh", "18 Jan, 9:15 AM", "Flat 402, Prestige Lakeside"], ["Lunch", "18 Jan, 12:30 PM", "Clubhouse"]],
+      headcount: [24, 46, 88],
+      themes: [["griha", "🪔 Griha Pravesh", "#fff8ec", "#c2410c"], ["modernhome", "🏠 Modern Home", "#f6efe7", "#c0643f"], ["botanical", "🌿 Cozy Botanical", "#eef3ea", "#3f6b4a"]],
+    },
+    other: {
+      label: "Any Event", emoji: "🎊", blurb: "Festivals, get-togethers, reunions, naming ceremonies, office events — anything else.",
+      detailsTitle: "🎊 Event details", labels: ["Event name", "Hosted by", "Date", "Venue / City"],
+      defaults: ["Diwali Bash", "The Kapoors", "2027-10-29", "Gurugram"], time: "18:00",
+      title: (a, b) => `${a} · ${b}`,
+      events: [["Welcome & Rangoli", "29 Oct, 6:00 PM", "Kapoor Residence"], ["Lakshmi Puja", "29 Oct, 7:00 PM", "Kapoor Residence"], ["Dinner & Celebrations", "29 Oct, 8:30 PM", "Kapoor Residence"]],
+      headcount: [38, 41, 56],
+      themes: [["festive", "🎊 Festive Glow", "#2a1650", "#ffb86b"], ["classic", "❖ Classic Elegance", "#1e2a4a", "#c9a96e"]],
+    },
+  };
+
+  const themeUrl = t => `../designs/index.html?theme=${t}&embed=1`;
+  function pickOne(buttons, onPick) {
+    buttons.forEach(b => b.onclick = () => {
+      buttons.forEach(x => x.classList.remove("on"));
+      b.classList.add("on");
+      onPick(b.dataset.t);
+    });
+  }
+  function fillButtons(container, items, onPick, swatch) {
+    container.innerHTML = items.map(([id, label, bg, fg], i) =>
+      `<button class="${i === 0 ? "on" : ""}" data-t="${id}" ${swatch ? `style="background:${bg};color:${fg};border:1px solid #e5ddd3"` : ""}>${label}</button>`).join("");
+    pickOne(container.querySelectorAll("button"), onPick);
+  }
+
+  // Home: occasion cards
+  document.getElementById("occasionCards").innerHTML = Object.entries(OCCASIONS).map(([k, o]) => `
+    <div class="occasion" data-cat="${k}" style="background:linear-gradient(160deg, ${o.themes[0][2]}22, #fff)">
+      <div class="em">${o.emoji}</div>
+      <h3>${o.label}</h3>
+      <p>${o.blurb}</p>
+      <div class="chips">${o.themes.map(([, n, bg, fg]) => `<span style="background:${bg};color:${fg};border:1px solid #e5ddd3">${n}</span>`).join("")}</div>
+      <b>See ${o.themes.length} themes →</b>
+    </div>`).join("");
+
+  // Home: theme showcase (occasion tabs → theme tabs → phone)
+  const showcase = document.getElementById("themePreview");
+  function showOccasionThemes(cat) {
+    document.querySelectorAll("#catTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === cat));
+    fillButtons(document.getElementById("themeTabs"), OCCASIONS[cat].themes, t => showcase.src = themeUrl(t));
+    showcase.src = themeUrl(OCCASIONS[cat].themes[0][0]);
+  }
+  const catTabs = document.getElementById("catTabs");
+  catTabs.innerHTML = Object.entries(OCCASIONS).map(([k, o]) => `<button data-t="${k}">${o.emoji} ${o.label}</button>`).join("");
+  catTabs.querySelectorAll("button").forEach(b => b.onclick = () => showOccasionThemes(b.dataset.t));
+  showOccasionThemes("wedding");
+
+  // Hero: occasion pills + 3-phone fan, auto-rotating until the visitor interacts
+  const fanSlots = { left: document.querySelector(".slot.left"), center: document.querySelector(".slot.center"), right: document.querySelector(".slot.right") };
+  const setSrc = (slot, theme) => {
+    const f = slot.querySelector("iframe");
+    const url = themeUrl(theme);
+    if (f.getAttribute("src") !== url) f.setAttribute("src", url);
+  };
+  let heroOcc = "wedding", heroTimer = null;
+  function showHeroTheme(themeId) {
+    const list = OCCASIONS[heroOcc].themes.map(t => t[0]);
+    const i = list.indexOf(themeId);
+    setSrc(fanSlots.center, list[i]);
+    const prev = list.length > 2 ? list[(i - 1 + list.length) % list.length] : null;
+    const next = list.length > 1 ? list[(i + 1) % list.length] : null;
+    fanSlots.left.classList.toggle("hide", !prev);
+    fanSlots.right.classList.toggle("hide", !next);
+    if (prev) { setSrc(fanSlots.left, prev); fanSlots.left.dataset.t = prev; }
+    if (next) { setSrc(fanSlots.right, next); fanSlots.right.dataset.t = next; }
+    document.querySelectorAll("#heroThemes button").forEach(b => b.classList.toggle("on", b.dataset.t === themeId));
+  }
+  function showHeroOccasion(cat, auto) {
+    heroOcc = cat;
+    const o = OCCASIONS[cat];
+    document.querySelectorAll("#heroOcc .occ-pill").forEach(p => {
+      p.classList.toggle("on", p.dataset.cat === cat);
+      p.classList.toggle("auto", !!auto);
+      if (p.dataset.cat === cat && auto) { const bar = p.querySelector(".pbar"); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = ""; }
+    });
+    document.getElementById("heroOccName").textContent = `· ${o.emoji} ${o.label}`;
+    document.getElementById("heroThemes").innerHTML = o.themes.map(([id, label, bg, fg]) =>
+      `<button data-t="${id}" style="background:${bg};color:${fg}">${label}</button>`).join("");
+    document.querySelectorAll("#heroThemes button").forEach(b => b.onclick = () => { stopHeroRotation(); showHeroTheme(b.dataset.t); });
+    showHeroTheme(o.themes[0][0]);
+  }
+  function stopHeroRotation() {
+    clearInterval(heroTimer);
+    heroTimer = null;
+    document.querySelectorAll("#heroOcc .occ-pill").forEach(p => p.classList.remove("auto"));
+  }
+  document.getElementById("heroOcc").innerHTML = Object.entries(OCCASIONS).map(([k, o]) =>
+    `<button class="occ-pill" data-cat="${k}"><span class="e">${o.emoji}</span><b>${o.label}</b><small>${o.themes.length} themes</small><i class="pbar"></i></button>`).join("");
+  document.querySelectorAll("#heroOcc .occ-pill").forEach(p => p.onclick = () => { stopHeroRotation(); showHeroOccasion(p.dataset.cat); });
+  [fanSlots.left, fanSlots.right].forEach(s => s.onclick = () => { stopHeroRotation(); showHeroTheme(s.dataset.t); });
+  fanSlots.center.addEventListener("pointerenter", stopHeroRotation);
+  const occKeys = Object.keys(OCCASIONS);
+  showHeroOccasion("wedding", true);
+  heroTimer = setInterval(() => showHeroOccasion(occKeys[(occKeys.indexOf(heroOcc) + 1) % occKeys.length], true), 5000);
+  // Carry the chosen occasion into the studio
+  document.getElementById("heroCta").addEventListener("click", () => {
+    document.querySelectorAll("#occasionPick button").forEach(b => b.classList.toggle("on", b.dataset.t === heroOcc));
+    setOccasion(heroOcc);
+  });
+  document.querySelectorAll(".occasion").forEach(card => card.onclick = () => {
+    showOccasionThemes(card.dataset.cat);
+    document.getElementById("themes").scrollIntoView({ behavior: "smooth" });
+  });
+
+  // Login
+  const otpBox = document.getElementById("otp");
+  for (let i = 0; i < 6; i++) otpBox.insertAdjacentHTML("beforeend", `<input maxlength="1" inputmode="numeric" />`);
+  otpBox.querySelectorAll("input").forEach((inp, i, all) => inp.oninput = () => { if (inp.value && all[i + 1]) all[i + 1].focus(); });
+  function sendOtp() {
+    const p = document.getElementById("phone").value.replace(/\D/g, "");
+    if (p.length !== 10) return toast("Enter a 10-digit WhatsApp number");
+    document.getElementById("phoneShown").textContent = "+91 " + p;
+    document.getElementById("step1").style.display = "none";
+    document.getElementById("step2").style.display = "block";
+    otpBox.querySelector("input").focus();
+    toast("OTP sent on WhatsApp ✅ (prototype — type any 6 digits)");
+  }
+  function resetLogin() { document.getElementById("step1").style.display = "block"; document.getElementById("step2").style.display = "none"; }
+
+  // Studio: photos, toggles, share buttons
+  const grid = document.getElementById("photoGrid");
+  [1, 2, 3, 4].forEach(i => grid.insertAdjacentHTML("beforeend", `<div style="background-image:url(https://picsum.photos/seed/invite-${i}/200/200)"></div>`));
+  grid.insertAdjacentHTML("beforeend", `<div class="add">+</div>`);
+  document.querySelectorAll("#toggles span").forEach(s => s.onclick = () => s.classList.toggle("off"));
+  document.querySelectorAll(".share").forEach(b => b.onclick = () => toast("Link copied — paste it on WhatsApp!"));
+
+  // Studio: occasion picker + live preview
+  const live = document.getElementById("livePreview");
+  const $ = id => document.getElementById(id);
+  let occasion = "wedding";
+  const fmtDate = v => {
+    const d = new Date(v);
+    return isNaN(d) ? "" : `${d.getDate()} · ${d.toLocaleString("en", { month: "long" }).toUpperCase()} · ${d.getFullYear()}`;
+  };
+  function updateTitles() {
+    const title = OCCASIONS[occasion].title($("in-n1").value, $("in-n2").value);
+    document.querySelectorAll(".event-title").forEach(h => h.textContent = title);
+  }
+  function pushPreview() {
+    live.contentWindow.postMessage({
+      n1: $("in-n1").value,
+      n2: $("in-n2").value,
+      date: fmtDate($("in-date").value),
+      city: $("in-city").value,
+      iso: $("in-date").value ? `${$("in-date").value}T${OCCASIONS[occasion].time}:00` : undefined,
+    }, "*");
+    updateTitles();
+  }
+  function setOccasion(cat) {
+    occasion = cat;
+    const o = OCCASIONS[cat];
+    $("detailsTitle").textContent = o.detailsTitle;
+    ["n1", "n2", "date", "city"].forEach((k, i) => { $("lb-" + k).textContent = o.labels[i]; $("in-" + k).value = o.defaults[i]; });
+    $("eventRows").innerHTML = o.events.map(([n, w, p]) => `<div class="ev"><input value="${n}" /><input value="${w}" /><input value="📍 ${p}" /></div>`).join("");
+    $("headcount").innerHTML = o.events.map(([n], i) => `<tr><td>${n}</td><td><b>${o.headcount[i]}</b></td></tr>`).join("");
+    fillButtons($("swatches"), o.themes, t => live.src = themeUrl(t), true);
+    live.src = themeUrl(o.themes[0][0]);
+    updateTitles();
+  }
+  fillButtons($("occasionPick"), Object.entries(OCCASIONS).map(([k, o]) => [k, `${o.emoji} ${o.label}`]), setOccasion);
+  ["in-n1", "in-n2", "in-date", "in-city"].forEach(id => $(id).addEventListener("input", pushPreview));
+  live.addEventListener("load", pushPreview);
+  setOccasion("wedding");
+
+  // Payment + toast
+  function openPay() { document.getElementById("pay").classList.add("on"); }
+  function closePay() { document.getElementById("pay").classList.remove("on"); }
+  function paid() { closePay(); toast("🎉 Payment successful! Your invite is live."); setTimeout(() => location.hash = "dashboard", 1500); }
+  let tt;
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600);
+  }
+</script>
+</body>
+</html>

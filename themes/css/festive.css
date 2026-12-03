@@ -1,0 +1,118 @@
+/* 10. Festive Glow — vibrant gradient (parties, festivals, get-togethers) */
+.invite-root.festive {
+  background: #1c0f33;
+  color: #fff;
+  font-family: Outfit, sans-serif;
+}
+
+.invite-root.festive .hero {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 138, 76, 0.55), transparent 40%),
+    radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.5), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(124, 58, 237, 0.6), transparent 50%),
+    #1c0f33;
+}
+
+.invite-root.festive .ornament {
+  font-size: 48px;
+}
+
+.invite-root.festive .small {
+  font-size: 12px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #fcd9b8;
+}
+
+.invite-root.festive .names {
+  font-weight: 800;
+  font-size: 60px;
+  letter-spacing: -1px;
+  background: linear-gradient(90deg, #ffb86b, #ff6fb5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.invite-root.festive .amp {
+  font-size: 16px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #fcd9b8;
+}
+
+.invite-root.festive .date {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+.invite-root.festive .divider {
+  color: #ff6fb5;
+  letter-spacing: 6px;
+}
+
+.invite-root.festive h3 {
+  font-size: 30px;
+  font-weight: 800;
+  background: linear-gradient(90deg, #ffb86b, #ff6fb5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.invite-root.festive .card {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.invite-root.festive .card h4 {
+  color: #ffb86b;
+}
+
+.invite-root.festive .btn,
+.invite-root.festive .play {
+  background: linear-gradient(90deg, #ff8a4c, #ec4899);
+  color: #fff;
+}
+
+.invite-root.festive .count div {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.invite-root.festive .count b {
+  color: #ffb86b;
+}
+
+.invite-root.festive .rsvp-opts button {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.invite-root.festive .rsvp-opts button.on {
+  background: linear-gradient(90deg, #ff8a4c, #ec4899);
+  border-color: transparent;
+}
+
+.invite-root.festive input,
+.invite-root.festive textarea {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.invite-root.festive .wish {
+  background: rgba(255, 255, 255, 0.07);
+  border-left: 3px solid #ff6fb5;
+}
+
+.invite-root.festive .dots {
+  color: #ff6fb5;
+}
+
+.invite-root.festive section:nth-child(even) {
+  background: #24133f;
+}

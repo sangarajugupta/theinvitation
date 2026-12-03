@@ -1,0 +1,125 @@
+/* 7. Griha Pravesh — traditional (mango-leaf toran + marigold) */
+.invite-root.griha {
+  background: #fff8ec;
+  color: #4a2c0a;
+  font-family: Marcellus, serif;
+}
+
+.invite-root.griha .hero {
+  background:
+    radial-gradient(circle at 50% 45%, #fde7c4, transparent 65%),
+    #fff8ec;
+}
+
+.invite-root.griha .hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background:
+    radial-gradient(circle, #f59e0b 0 9px, #ea580c 10px, transparent 11px) 0 0 / 24px 22px repeat-x,
+    conic-gradient(from 135deg at 50% 0, #15803d 90deg, transparent 0) 0 22px / 24px 30px repeat-x;
+}
+
+.invite-root.griha .frame {
+  border: 2px solid #f59e0b;
+  outline: 1px dashed #15803d;
+  outline-offset: 6px;
+}
+
+.invite-root.griha .ornament {
+  font-size: 40px;
+}
+
+.invite-root.griha .small {
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #15803d;
+}
+
+.invite-root.griha .names {
+  font-family: "Yatra One", cursive;
+  font-size: 46px;
+  color: #c2410c;
+}
+
+.invite-root.griha .amp {
+  font-size: 18px;
+  color: #15803d;
+}
+
+.invite-root.griha .date {
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+
+.invite-root.griha .divider {
+  color: #f59e0b;
+  letter-spacing: 8px;
+}
+
+.invite-root.griha h3 {
+  font-family: "Yatra One", cursive;
+  font-weight: 400;
+  color: #c2410c;
+  font-size: 26px;
+}
+
+.invite-root.griha .card {
+  background: #fff;
+  border-left: 5px solid #f59e0b;
+  box-shadow: 0 6px 18px rgba(194, 65, 12, 0.08);
+}
+
+.invite-root.griha .card h4 {
+  font-family: "Yatra One", cursive;
+  font-weight: 400;
+  color: #c2410c;
+}
+
+.invite-root.griha .btn,
+.invite-root.griha .play {
+  background: #c2410c;
+  color: #fff;
+}
+
+.invite-root.griha .count div {
+  background: #fde7c4;
+  border: 1px solid #f59e0b;
+}
+
+.invite-root.griha .count b {
+  color: #c2410c;
+}
+
+.invite-root.griha .rsvp-opts button {
+  border-color: #f59e0b;
+  color: #c2410c;
+}
+
+.invite-root.griha .rsvp-opts button.on {
+  background: #15803d;
+  color: #fff;
+  border-color: #15803d;
+}
+
+.invite-root.griha .wish {
+  background: #fff;
+  border-left: 3px solid #15803d;
+}
+
+.invite-root.griha .track,
+.invite-root.griha .video {
+  border: 3px solid #f59e0b;
+}
+
+.invite-root.griha .dots {
+  color: #c2410c;
+}
+
+.invite-root.griha section:nth-child(even) {
+  background: #fdf0d9;
+}

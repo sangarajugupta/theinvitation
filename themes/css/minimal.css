@@ -1,0 +1,95 @@
+/* 3. Minimal Modern — ivory + black */
+.invite-root.minimal {
+  background: #fafaf8;
+  color: #111;
+  font-family: Inter, sans-serif;
+}
+
+.invite-root.minimal .ornament .line {
+  width: 60px;
+  height: 2px;
+  background: #b08d57;
+}
+
+.invite-root.minimal .small {
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #888;
+}
+
+.invite-root.minimal .names {
+  font-family: "Playfair Display", serif;
+  font-size: 56px;
+  font-weight: 400;
+}
+
+.invite-root.minimal .amp {
+  font-family: "Playfair Display", serif;
+  font-style: italic;
+  font-size: 30px;
+  color: #b08d57;
+}
+
+.invite-root.minimal .date {
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+.invite-root.minimal h2.h2,
+.invite-root.minimal .card h4 {
+  font-family: "Playfair Display", serif;
+}
+
+.invite-root.minimal .card {
+  background: #fff;
+  border: 1px solid #e6e6e2;
+  border-radius: 4px;
+}
+
+.invite-root.minimal .card h4 {
+  font-weight: 400;
+  font-size: 24px;
+}
+
+.invite-root.minimal .btn {
+  background: #111;
+  color: #fff;
+  border-radius: 4px;
+}
+
+.invite-root.minimal .play {
+  background: #fff;
+  color: #111;
+}
+
+.invite-root.minimal .count div {
+  border: 1px solid #111;
+  border-radius: 4px;
+}
+
+.invite-root.minimal .rsvp-opts button {
+  border-radius: 4px;
+}
+
+.invite-root.minimal .rsvp-opts button.on {
+  background: #111;
+  color: #fff;
+}
+
+.invite-root.minimal input,
+.invite-root.minimal textarea,
+.invite-root.minimal .wish,
+.invite-root.minimal .video,
+.invite-root.minimal .track {
+  border-radius: 4px;
+}
+
+.invite-root.minimal .wish {
+  background: #fff;
+  border: 1px solid #eee;
+}
+
+.invite-root.minimal .dots {
+  color: #111;
+}

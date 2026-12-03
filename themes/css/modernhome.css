@@ -1,0 +1,106 @@
+/* 8. Modern Home — terracotta + beige */
+.invite-root.modernhome {
+  background: #f6efe7;
+  color: #2d2520;
+  font-family: "DM Sans", sans-serif;
+}
+
+.invite-root.modernhome .hero {
+  background:
+    linear-gradient(180deg, transparent 78%, #ead9c6 78%),
+    #f6efe7;
+}
+
+.invite-root.modernhome .ornament svg {
+  width: 56px;
+  height: 56px;
+  stroke: #c0643f;
+}
+
+.invite-root.modernhome .small {
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #a08a78;
+}
+
+.invite-root.modernhome .names {
+  font-family: "DM Serif Display", serif;
+  font-weight: 400;
+  font-size: 52px;
+}
+
+.invite-root.modernhome .amp {
+  font-family: "DM Serif Display", serif;
+  font-style: italic;
+  font-size: 24px;
+  color: #c0643f;
+}
+
+.invite-root.modernhome .date {
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+.invite-root.modernhome h2.h2,
+.invite-root.modernhome .card h4 {
+  font-family: "DM Serif Display", serif;
+  font-weight: 400;
+}
+
+.invite-root.modernhome .card {
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #ead9c6;
+}
+
+.invite-root.modernhome .card h4 {
+  font-size: 24px;
+  color: #c0643f;
+}
+
+.invite-root.modernhome .btn,
+.invite-root.modernhome .play {
+  background: #c0643f;
+  color: #fff;
+  border-radius: 8px;
+}
+
+.invite-root.modernhome .count div {
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #ead9c6;
+}
+
+.invite-root.modernhome .count b {
+  color: #c0643f;
+}
+
+.invite-root.modernhome .rsvp-opts button {
+  border-radius: 8px;
+  border-color: #c0643f;
+  color: #c0643f;
+}
+
+.invite-root.modernhome .rsvp-opts button.on {
+  background: #c0643f;
+  color: #fff;
+}
+
+.invite-root.modernhome .wish {
+  background: #fff;
+  border-radius: 8px;
+}
+
+.invite-root.modernhome .track,
+.invite-root.modernhome .video {
+  border-radius: 8px;
+}
+
+.invite-root.modernhome .dots {
+  color: #c0643f;
+}
+
+.invite-root.modernhome section:nth-child(even) {
+  background: #efe4d7;
+}
