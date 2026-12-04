@@ -3,23 +3,45 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { DashboardSummary } from "@/lib/dashboard-service";
+import type { AuthUserSummary } from "@/lib/types";
 import { SiteHeader } from "@/components/SiteHeader";
 
 interface DashboardClientProps {
   initialSummary: DashboardSummary;
-  userLabel: string;
+  user: AuthUserSummary;
 }
 
 export function DashboardClient({
   initialSummary,
-  userLabel,
+  user,
 }: DashboardClientProps) {
   const [summary, setSummary] = useState<DashboardSummary>(initialSummary);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   const maxOpens = Math.max(
     1,
     ...summary.opensByLink.map((item) => item.opens)
   );
+
+  const copyShareUrl = (slug: string) => {
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
+    const url = `${origin}/i/${slug}`;
+    if (navigator.clipboard) {
+      void navigator.clipboard.writeText(url);
+    }
+    setCopiedSlug(slug);
+    setTimeout(() => {
+      setCopiedSlug((prev) => (prev === slug ? null : prev));
+    }, 2200);
+  };
+
+  const getWhatsAppHref = (slug: string) => {
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
+    const text = `You're invited to ${summary.eventTitle}! Open the invite here: ${origin}/i/${slug}`;
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  };
 
   const toggleWish = async (wishId: string, currentApproved: boolean) => {
     const nextApproved = !currentApproved;
@@ -39,33 +61,133 @@ export function DashboardClient({
 
   return (
     <div className="min-h-screen bg-[#fffaf5] text-[#1d1b1a]">
-      <SiteHeader
-        rightSlot={
-          <span className="text-sm text-[#6b6560]">{userLabel}</span>
-        }
-      />
+      <SiteHeader user={user} />
 
       <main className="max-w-[1120px] mx-auto px-6 pb-16">
-        <div className="flex flex-wrap justify-between items-center pt-7 gap-3">
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-xs font-semibold">
-              Dashboard · {summary.status}
-            </span>
-            <h1
-              className="text-[28px] sm:text-[32px] font-semibold mt-1.5"
-              style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
-            >
-              {summary.eventTitle}
-            </h1>
-          </div>
-
+        <div className="pt-6">
           <Link
-            href={`/studio/${summary.eventId}`}
-            className="px-5 py-2.5 rounded-full bg-white border border-[#eee4da] font-semibold text-sm hover:bg-[#fff4ef]"
+            href="/account"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6b6560] hover:text-[#b4453a]"
           >
-            ✏️ Edit invite
+            ← Back to My Account
           </Link>
         </div>
+
+        <div className="flex flex-wrap justify-between items-center pt-3 gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
+                  summary.status === "published"
+                    ? "bg-[#eaf7ee] text-[#1f7a3d]"
+                    : "bg-[#fbe9e2] text-[#b4453a]"
+                }`}
+              >
+                {summary.status === "published"
+                  ? "✓ Purchased · Live"
+                  : `Draft · ${summary.status}`}
+              </span>
+              {summary.latestPaidOrder && (
+                <span className="inline-block px-3 py-1 rounded-full border border-[#dcefe2] bg-white text-[#1f7a3d] text-xs font-semibold">
+                  Paid ₹{summary.latestPaidOrder.amount}
+                  {summary.latestPaidOrder.razorpayPaymentId
+                    ? ` · ${summary.latestPaidOrder.razorpayPaymentId}`
+                    : ""}
+                </span>
+              )}
+            </div>
+            <h1 className="mt-1.5 font-serif text-[28px] font-semibold sm:text-[32px]">
+              {summary.eventTitle}
+            </h1>
+            {(summary.dateDisplay || summary.city) && (
+              <p className="text-xs text-[#6b6560] mt-0.5">
+                {summary.dateDisplay}
+                {summary.dateDisplay && summary.city ? " · " : ""}
+                {summary.city}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {summary.status !== "published" && (
+              <Link
+                href={`/studio/${summary.eventId}`}
+                className="px-5 py-2.5 rounded-full bg-[#b4453a] text-white font-semibold text-sm hover:opacity-95"
+              >
+                Publish · ₹199
+              </Link>
+            )}
+            <Link
+              href={`/studio/${summary.eventId}`}
+              className="px-5 py-2.5 rounded-full bg-white border border-[#eee4da] font-semibold text-sm hover:bg-[#fff4ef]"
+            >
+              ✏️ Edit invite
+            </Link>
+          </div>
+        </div>
+
+        {/* Share Links Strip for Live/Published Events */}
+        {summary.opensByLink.length > 0 && (
+          <div className="mt-5 bg-white border border-[#eee4da] rounded-[20px] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-sm font-semibold">
+                {summary.status === "published"
+                  ? "Live Invite Links"
+                  : "Share Links (Publish to go live)"}
+              </h2>
+              <span className="text-xs text-[#6b6560]">
+                {summary.opensByLink.length}{" "}
+                {summary.opensByLink.length === 1 ? "link" : "links"}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {summary.opensByLink.map((link) => (
+                <div
+                  key={link.linkId}
+                  className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#fffaf5] border border-[#eee4da] text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-semibold text-[#1d1b1a]">
+                      {link.label}
+                    </span>
+                    <span className="text-[#6b6560] ml-2 font-mono">
+                      /i/{link.slug}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => copyShareUrl(link.slug)}
+                      className="px-2.5 py-1 rounded-full bg-white border border-[#ddd3c8] font-semibold hover:bg-[#fff4ef] cursor-pointer"
+                    >
+                      {copiedSlug === link.slug ? "Copied!" : "Copy"}
+                    </button>
+                    {summary.status === "published" && (
+                      <>
+                        <a
+                          href={`/i/${link.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-full bg-white border border-[#ddd3c8] font-semibold hover:bg-[#fff4ef]"
+                        >
+                          Open ↗
+                        </a>
+                        <a
+                          href={getWhatsAppHref(link.slug)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-full bg-[#1f7a3d] text-white font-semibold"
+                        >
+                          WhatsApp
+                        </a>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 5 Summary Stat Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5 my-6">

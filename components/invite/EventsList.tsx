@@ -2,6 +2,7 @@ import type {
   InviteSubEvent,
   SectionHeading as SectionHeadingType,
 } from "@/lib/types";
+import { resolveGoogleMapsHref } from "@/lib/maps";
 import type { ThemeConfig } from "@/themes/registry";
 import { SectionHeading } from "@/components/invite/SectionHeading";
 
@@ -18,9 +19,7 @@ export function EventsList({ events, heading, theme }: EventsListProps) {
     <section>
       <SectionHeading heading={heading} theme={theme} />
       {events.map((ev) => {
-        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-          ev.mapsQuery || ev.where
-        )}`;
+        const mapUrl = resolveGoogleMapsHref(ev.mapsQuery, ev.where);
         return (
           <div key={ev.id} className="card">
             <h4>{ev.name}</h4>

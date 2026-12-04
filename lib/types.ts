@@ -1,5 +1,13 @@
 export type OccasionType = "wedding" | "birthday" | "housewarming" | "other";
 
+export interface AuthUserSummary {
+  id: string;
+  email: string | null;
+  name: string | null;
+  avatarUrl: string | null;
+  provider: string | null;
+}
+
 export type ThemeSlug =
   | "royal"
   | "floral"

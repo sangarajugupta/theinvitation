@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { StudioEventRecord, StudioShareLink } from "@/lib/dev-store";
 import type {
+  AuthUserSummary,
   InviteData,
   InviteSectionsConfig,
   InviteSubEvent,
@@ -15,20 +16,38 @@ import { OCCASION_LIST, OCCASIONS } from "@/themes/occasions";
 import { getThemesByOccasion, THEMES } from "@/themes/registry";
 import { InviteView } from "@/components/invite/InviteView";
 import { SiteHeader } from "@/components/SiteHeader";
-import { compressImageToWebp } from "@/lib/image-compress";
-
-interface EventOption {
-  id: string;
-  title: string;
-  type: OccasionType;
-  status: string;
-}
+import { resolveGoogleMapsHref } from "@/lib/maps";
+import {
+  compressImageToWebp,
+  MAX_EVENT_PHOTOS,
+  MAX_RAW_INPUT_BYTES,
+  MAX_UPLOAD_BYTES,
+  TARGET_PHOTO_BYTES,
+  TARGET_QR_BYTES,
+} from "@/lib/image-compress";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  hydrateEditor,
+  setEditorCreatingEvent,
+  setEditorEvent,
+  setEditorPaying,
+  setEditorSaving,
+  setPayModalOpen as setStorePayModalOpen,
+  setSelectedLinkId as setStoreSelectedLinkId,
+  setShareModalOpen as setStoreShareModalOpen,
+  type EditorEventOption,
+} from "@/store/slices/editorSlice";
+import {
+  clearToast,
+  decrementRequests,
+  incrementRequests,
+  showToast as showUiToast,
+} from "@/store/slices/uiSlice";
 
 interface StudioEditorProps {
   initialEvent: StudioEventRecord;
-  allEvents: EventOption[];
-  userLabel: string;
-  userEmail: string;
+  allEvents: EditorEventOption[];
+  user: AuthUserSummary;
 }
 
 const SECTION_KEYS: Array<[keyof InviteSectionsConfig, string]> = [
@@ -52,30 +71,71 @@ function formatDateDisplay(isoOrDate: string): string {
 
 export function StudioEditor({
   initialEvent,
-  allEvents,
-  userLabel,
-  userEmail,
+  allEvents: initialAllEvents,
+  user,
 }: StudioEditorProps) {
+  const userEmail = user.email || "";
   const router = useRouter();
-  const [event, setEvent] = useState<StudioEventRecord>(initialEvent);
-  const [selectedLinkId, setSelectedLinkId] = useState<string>(
-    initialEvent.shareLinks[0]?.id ?? ""
+  const dispatch = useAppDispatch();
+
+  const storeEvent = useAppSelector((s) => s.editor.event);
+  const storeAllEvents = useAppSelector((s) => s.editor.allEvents);
+  const storeSelectedLinkId = useAppSelector((s) => s.editor.selectedLinkId);
+  const saving = useAppSelector((s) => s.editor.saving);
+  const paying = useAppSelector((s) => s.editor.paying);
+  const creatingEvent = useAppSelector((s) => s.editor.creatingEvent);
+  const payModalOpen = useAppSelector((s) => s.editor.payModalOpen);
+  const shareModalOpen = useAppSelector((s) => s.editor.shareModalOpen);
+  const toast = useAppSelector((s) => s.ui.toastMessage);
+
+  useEffect(() => {
+    dispatch(
+      hydrateEditor({ event: initialEvent, allEvents: initialAllEvents })
+    );
+  }, [dispatch, initialEvent, initialAllEvents]);
+
+  const event = storeEvent ?? initialEvent;
+  const allEvents =
+    storeAllEvents.length > 0 ? storeAllEvents : initialAllEvents;
+  const selectedLinkId =
+    storeSelectedLinkId || initialEvent.shareLinks[0]?.id || "";
+
+  const latestEventRef = useRef<StudioEventRecord>(event);
+  latestEventRef.current = event;
+
+  const setEvent = useCallback(
+    (
+      updater:
+        | StudioEventRecord
+        | ((prev: StudioEventRecord) => StudioEventRecord)
+    ) => {
+      const next =
+        typeof updater === "function"
+          ? updater(latestEventRef.current)
+          : updater;
+      latestEventRef.current = next;
+      dispatch(setEditorEvent(next));
+    },
+    [dispatch]
   );
-  const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+
+  const setSelectedLinkId = (id: string) => dispatch(setStoreSelectedLinkId(id));
+  const setSaving = (val: boolean) => dispatch(setEditorSaving(val));
+  const setPaying = (val: boolean) => dispatch(setEditorPaying(val));
+  const setCreatingEvent = (val: boolean) => dispatch(setEditorCreatingEvent(val));
+  const setPayModalOpen = (val: boolean) => dispatch(setStorePayModalOpen(val));
+  const setShareModalOpen = (val: boolean) =>
+    dispatch(setStoreShareModalOpen(val));
+
   const [newPhotoUrl, setNewPhotoUrl] = useState("");
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
   const [newLinkLabel, setNewLinkLabel] = useState("");
-  const [payModalOpen, setPayModalOpen] = useState(false);
-  const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [creatingEvent, setCreatingEvent] = useState(false);
-  const [paying, setPaying] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null);
   const qrFileRef = useRef<HTMLInputElement>(null);
 
   const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2800);
+    dispatch(showUiToast(msg));
+    setTimeout(() => dispatch(clearToast()), 2800);
   };
 
   const occasionCfg = OCCASIONS[event.type] ?? OCCASIONS.wedding;
@@ -210,7 +270,10 @@ export function StudioEditor({
   };
 
   const addSubEvent = () => {
-    const id = `se-${Date.now()}`;
+    const id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `se-${Date.now()}`;
     setEvent((prev) => ({
       ...prev,
       subEvents: [
@@ -224,31 +287,77 @@ export function StudioEditor({
           mapsQuery: "",
         },
       ],
+      shareLinks: prev.shareLinks.map((link) => ({
+        ...link,
+        subEventIds: Array.from(new Set([...link.subEventIds, id])),
+      })),
     }));
   };
 
   const removeSubEvent = (idx: number) => {
-    setEvent((prev) => ({
-      ...prev,
-      subEvents: prev.subEvents.filter((_, i) => i !== idx),
-    }));
+    setEvent((prev) => {
+      const removedId = prev.subEvents[idx]?.id;
+      return {
+        ...prev,
+        subEvents: prev.subEvents.filter((_, i) => i !== idx),
+        shareLinks: removedId
+          ? prev.shareLinks.map((link) => ({
+              ...link,
+              subEventIds: link.subEventIds.filter((id) => id !== removedId),
+            }))
+          : prev.shareLinks,
+      };
+    });
   };
+
+  const renderSectionSaveButton = (label = "Save") => (
+    <button
+      type="button"
+      onClick={() => void handleSave()}
+      disabled={saving}
+      className="cursor-pointer rounded-full border border-[#b4453a]/30 bg-[#fff4ef] px-3.5 py-1.5 text-xs font-semibold text-[#b4453a] transition hover:bg-[#b4453a] hover:text-white disabled:opacity-60"
+    >
+      {saving ? "Saving…" : `💾 ${label}`}
+    </button>
+  );
 
   const handleUploadImage = async (
     rawFile: File,
     kind: "photo" | "qr"
-  ): Promise<string | null> => {
-    const file = await compressImageToWebp(rawFile, {
-      maxWidth: kind === "qr" ? 600 : 1200,
-      quality: kind === "qr" ? 0.9 : 0.82,
-    });
+  ): Promise<{ url: string; sizeBytes: number } | null> => {
+    if (rawFile.size > MAX_RAW_INPUT_BYTES) {
+      showToast("Please pick an image smaller than 30 MB.");
+      return null;
+    }
+
+    dispatch(incrementRequests());
+    let file: File;
+    try {
+      file = await compressImageToWebp(rawFile, {
+        maxWidth: kind === "qr" ? 600 : 1080,
+        quality: kind === "qr" ? 0.85 : 0.8,
+        targetBytes: kind === "qr" ? TARGET_QR_BYTES : TARGET_PHOTO_BYTES,
+      });
+    } finally {
+      dispatch(decrementRequests());
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      showToast("Image is still over 2 MB after compression. Try a smaller file.");
+      return null;
+    }
+
     try {
       const res = await fetch(
         `/api/events/${encodeURIComponent(event.id)}/uploads/ticket`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ kind, contentType: file.type || "image/webp" }),
+          body: JSON.stringify({
+            kind,
+            contentType: file.type || "image/webp",
+            sizeBytes: file.size,
+          }),
         }
       );
       if (res.ok) {
@@ -259,32 +368,46 @@ export function StudioEditor({
           body: file,
         });
         if (putRes.ok && ticket.publicUrl) {
-          return ticket.publicUrl as string;
+          return { url: ticket.publicUrl as string, sizeBytes: file.size };
         }
+      } else if (res.status === 400) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || "Upload rejected.");
+        return null;
       }
     } catch {
       // Fallback below for local preview without Supabase Storage
     }
 
-    return await new Promise<string | null>((resolve) => {
+    const dataUrl = await new Promise<string | null>((resolve) => {
       const reader = new FileReader();
       reader.onload = () =>
         resolve(typeof reader.result === "string" ? reader.result : null);
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(file);
     });
+    return dataUrl ? { url: dataUrl, sizeBytes: file.size } : null;
   };
 
   const handlePhotoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = await handleUploadImage(file, "photo");
-    if (url) {
+    if (event.photos.length >= MAX_EVENT_PHOTOS) {
+      showToast(`Maximum ${MAX_EVENT_PHOTOS} photos allowed.`);
+      e.target.value = "";
+      return;
+    }
+    const uploaded = await handleUploadImage(file, "photo");
+    if (uploaded) {
+      const kb = Math.max(1, Math.round(uploaded.sizeBytes / 1024));
       setEvent((prev) => ({
         ...prev,
-        photos: [...prev.photos, { url, caption: file.name.replace(/\.[^.]+$/, "") }],
+        photos: [
+          ...prev.photos.slice(0, MAX_EVENT_PHOTOS - 1),
+          { url: uploaded.url, caption: file.name.replace(/\.[^.]+$/, "") },
+        ],
       }));
-      showToast("Photo added (remember to Save)");
+      showToast(`Photo added (${kb} KB WebP — remember to Save)`);
     }
     e.target.value = "";
   };
@@ -292,10 +415,11 @@ export function StudioEditor({
   const handleQrFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = await handleUploadImage(file, "qr");
-    if (url) {
-      setEvent((prev) => ({ ...prev, upiQrUrl: url }));
-      showToast("UPI QR updated (remember to Save)");
+    const uploaded = await handleUploadImage(file, "qr");
+    if (uploaded) {
+      const kb = Math.max(1, Math.round(uploaded.sizeBytes / 1024));
+      setEvent((prev) => ({ ...prev, upiQrUrl: uploaded.url }));
+      showToast(`UPI QR updated (${kb} KB WebP — remember to Save)`);
     }
     e.target.value = "";
   };
@@ -453,12 +577,6 @@ export function StudioEditor({
     showToast("Invite link copied — ready to paste on WhatsApp!");
   };
 
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
-  };
-
   const loadRazorpayScript = (): Promise<boolean> => {
     if (typeof window === "undefined") return Promise.resolve(false);
     if ((window as unknown as { Razorpay?: unknown }).Razorpay) {
@@ -509,7 +627,7 @@ export function StudioEditor({
         setPayModalOpen(false);
         setEvent((prev) => ({ ...prev, status: "published" }));
         showToast("🎉 Payment verified (dev mode)! Your invite is live.");
-        setTimeout(() => router.push(`/dashboard/${event.id}`), 1100);
+        setTimeout(() => router.push(`/account/${event.id}`), 1100);
         return;
       }
 
@@ -557,7 +675,7 @@ export function StudioEditor({
             setPayModalOpen(false);
             setEvent((prev) => ({ ...prev, status: "published" }));
             showToast("🎉 Payment successful! Your invite is live.");
-            setTimeout(() => router.push(`/dashboard/${event.id}`), 1100);
+            setTimeout(() => router.push(`/account/${event.id}`), 1100);
           } else {
             showToast("Payment verification failed. Contact support.");
           }
@@ -578,75 +696,79 @@ export function StudioEditor({
 
   return (
     <div className="min-h-screen bg-[#fffaf5] text-[#1d1b1a]">
-      <SiteHeader
-        rightSlot={
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden sm:inline text-[#6b6560]">
-              {userLabel}
-            </span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="px-3 py-1.5 rounded-full border border-[#eee4da] bg-white text-xs font-medium cursor-pointer"
-            >
-              Logout
-            </button>
-          </div>
-        }
-      />
+      <SiteHeader user={user} />
 
       <div className="max-w-[1120px] mx-auto px-6">
-        <div className="flex flex-wrap justify-between items-center pt-7 gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-7">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-xs font-semibold">
-                Your studio · {event.status}
+              <span className="inline-block rounded-full bg-[#fbe9e2] px-3 py-1 text-xs font-semibold text-[#b4453a]">
+                Invite Editor · {event.status}
               </span>
-              {allEvents.length > 1 && (
-                <select
-                  aria-label="Switch invite"
-                  value={event.id}
-                  onChange={(e) => {
-                    router.push(`/studio/${e.target.value}`);
-                  }}
-                  className="px-3 py-1 rounded-full border border-[#eee4da] bg-white text-xs font-semibold text-[#1d1b1a]"
-                >
-                  {allEvents.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.title} ({opt.status})
-                    </option>
-                  ))}
-                </select>
+              {allEvents.length > 0 && (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#eee4da] bg-white px-3 py-1">
+                  <label
+                    htmlFor="studio-invite-select"
+                    className="text-[11px] font-semibold uppercase tracking-wide text-[#6b6560]"
+                  >
+                    Select Invite:
+                  </label>
+                  <select
+                    id="studio-invite-select"
+                    aria-label="Select from your saved invites"
+                    value={event.id}
+                    onChange={(e) => {
+                      router.push(`/studio/${e.target.value}`);
+                    }}
+                    className="cursor-pointer bg-transparent text-xs font-semibold text-[#1d1b1a] focus:outline-none"
+                  >
+                    {allEvents.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.title} (
+                        {opt.status === "published" ? "Live" : opt.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               )}
               <button
                 type="button"
                 disabled={creatingEvent}
                 onClick={() => void handleCreateNewEvent()}
-                className="px-3 py-1 rounded-full border border-[#eee4da] bg-white text-xs font-semibold hover:bg-[#fff4ef] cursor-pointer disabled:opacity-60"
+                className="cursor-pointer rounded-full border border-[#eee4da] bg-white px-3 py-1 text-xs font-semibold hover:bg-[#fff4ef] disabled:opacity-60"
               >
                 {creatingEvent ? "Creating…" : "+ New invite"}
               </button>
             </div>
-            <h1
-              className="text-[28px] sm:text-[32px] font-semibold mt-1.5"
-              style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
-            >
+            <h1 className="mt-1.5 font-serif text-[28px] font-semibold sm:text-[32px]">
               {event.line1} {event.ampText || "&"} {event.line2}
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
-              href={`/dashboard/${event.id}`}
-              className="px-4 py-2.5 rounded-full bg-white border border-[#eee4da] font-semibold text-sm hover:bg-[#fff4ef]"
+              href="/account"
+              className="rounded-full border border-[#eee4da] bg-white px-4 py-2.5 text-sm font-semibold hover:bg-[#fff4ef]"
             >
-              📊 Dashboard
+              Dashboard
+            </Link>
+            <Link
+              href={`/account/${event.id}`}
+              title="View guest replies, headcounts, and wishes"
+              className="inline-flex flex-col items-start rounded-2xl border border-[#eee4da] bg-white px-4 py-1.5 text-left transition hover:bg-[#fff4ef]"
+            >
+              <span className="text-sm font-semibold leading-tight text-[#1d1b1a]">
+                📊 Guest RSVPs
+              </span>
+              <span className="text-[10px] font-medium leading-tight text-[#6b6560]">
+                Guest replies · who&apos;s coming &amp; wishes
+              </span>
             </Link>
             <button
               type="button"
               onClick={() => void handleSave()}
               disabled={saving}
-              className="px-4 py-2.5 rounded-full bg-white border border-[#eee4da] font-semibold text-sm cursor-pointer disabled:opacity-60"
+              className="cursor-pointer rounded-full border border-[#eee4da] bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
             >
               {saving ? "Saving…" : "💾 Save changes"}
             </button>
@@ -654,7 +776,7 @@ export function StudioEditor({
               <button
                 type="button"
                 onClick={() => setShareModalOpen(true)}
-                className="px-5 py-2.5 rounded-full bg-[#1f7a3d] text-white font-semibold text-sm cursor-pointer"
+                className="cursor-pointer rounded-full bg-[#1f7a3d] px-5 py-2.5 text-sm font-semibold text-white"
               >
                 Published ✓ · Share
               </button>
@@ -662,7 +784,7 @@ export function StudioEditor({
               <button
                 type="button"
                 onClick={() => setPayModalOpen(true)}
-                className="px-5 py-2.5 rounded-full bg-[#b4453a] text-white font-semibold text-sm cursor-pointer"
+                className="cursor-pointer rounded-full bg-[#b4453a] px-5 py-2.5 text-sm font-semibold text-white"
               >
                 Publish · ₹199
               </button>
@@ -696,9 +818,12 @@ export function StudioEditor({
 
             {/* Event details */}
             <div className="bg-white border border-[#eee4da] rounded-[20px] p-6">
-              <h2 className="text-base font-semibold mb-3.5">
-                {occasionCfg.emoji} {occasionCfg.label} details
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <h2 className="text-base font-semibold">
+                  {occasionCfg.emoji} {occasionCfg.label} details
+                </h2>
+                {renderSectionSaveButton("Save details")}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#6b6560] mb-1.5">
@@ -846,72 +971,123 @@ export function StudioEditor({
 
             {/* Sub-events */}
             <div className="bg-white border border-[#eee4da] rounded-[20px] p-6">
-              <div className="flex justify-between items-center mb-3.5">
-                <h2 className="text-base font-semibold">📅 Events / Schedule</h2>
-                <button
-                  type="button"
-                  onClick={addSubEvent}
-                  className="px-3 py-1.5 rounded-full border border-[#eee4da] text-xs font-semibold cursor-pointer hover:bg-[#fffaf5]"
-                >
-                  + Add event
-                </button>
+              <div className="flex flex-wrap justify-between items-center gap-2 mb-3.5">
+                <div>
+                  <h2 className="text-base font-semibold">
+                    📅 Events / Schedule
+                  </h2>
+                  <p className="text-[11px] text-[#6b6560] mt-0.5">
+                    Edit any function, paste a Google Maps share link (e.g.{" "}
+                    <span className="font-mono">https://maps.app.goo.gl/...</span>
+                    ), and click Save schedule.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={addSubEvent}
+                    className="px-3 py-1.5 rounded-full border border-[#eee4da] text-xs font-semibold cursor-pointer hover:bg-[#fffaf5]"
+                  >
+                    + Add event
+                  </button>
+                  {renderSectionSaveButton("Save schedule")}
+                </div>
               </div>
               <div className="space-y-3">
                 {event.subEvents.map((se, idx) => (
                   <div
                     key={se.id}
-                    className="p-3 rounded-xl border border-[#eee4da] bg-[#fffdfb] space-y-2"
+                    className="p-3.5 rounded-xl border border-[#eee4da] bg-[#fffdfb] space-y-2.5"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <input
-                        placeholder="Function name"
-                        value={se.name}
-                        onChange={(e) =>
-                          updateSubEvent(idx, "name", e.target.value)
-                        }
-                        className="px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
-                      />
-                      <input
-                        placeholder="When (e.g. Sun, 14 Feb · 9:30 AM)"
-                        value={se.when}
-                        onChange={(e) =>
-                          updateSubEvent(idx, "when", e.target.value)
-                        }
-                        className="px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
-                      />
-                      <input
-                        placeholder="Venue"
-                        value={se.where}
-                        onChange={(e) =>
-                          updateSubEvent(idx, "where", e.target.value)
-                        }
-                        className="px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
-                      />
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                          Function name
+                        </label>
+                        <input
+                          placeholder="e.g. Haldi"
+                          value={se.name}
+                          onChange={(e) =>
+                            updateSubEvent(idx, "name", e.target.value)
+                          }
+                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                          Date &amp; time
+                        </label>
+                        <input
+                          placeholder="e.g. Sun, 14 Feb · 9:30 AM"
+                          value={se.when}
+                          onChange={(e) =>
+                            updateSubEvent(idx, "when", e.target.value)
+                          }
+                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                          Venue name
+                        </label>
+                        <input
+                          placeholder="e.g. N Convention, Madhapur"
+                          value={se.where}
+                          onChange={(e) =>
+                            updateSubEvent(idx, "where", e.target.value)
+                          }
+                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
+                        />
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-2 items-center">
-                      <input
-                        placeholder="Dress code / note"
-                        value={se.note ?? ""}
-                        onChange={(e) =>
-                          updateSubEvent(idx, "note", e.target.value)
-                        }
-                        className="flex-1 min-w-[160px] px-3 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
-                      />
-                      <input
-                        placeholder="Google Maps search query"
-                        value={se.mapsQuery}
-                        onChange={(e) =>
-                          updateSubEvent(idx, "mapsQuery", e.target.value)
-                        }
-                        className="flex-1 min-w-[160px] px-3 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeSubEvent(idx)}
-                        className="text-xs text-[#b3261e] px-2 py-1 cursor-pointer"
-                      >
-                        Remove
-                      </button>
+                    <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto] gap-2 items-end">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                          Dress code / note
+                        </label>
+                        <input
+                          placeholder="e.g. Traditional"
+                          value={se.note ?? ""}
+                          onChange={(e) =>
+                            updateSubEvent(idx, "note", e.target.value)
+                          }
+                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                          📍 Google Maps link / location
+                        </label>
+                        <input
+                          type="text"
+                          aria-label="Google Maps link or location"
+                          placeholder="https://maps.app.goo.gl/... or Jubilee Hills Hyderabad"
+                          value={se.mapsQuery}
+                          onChange={(e) =>
+                            updateSubEvent(idx, "mapsQuery", e.target.value)
+                          }
+                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 pb-0.5">
+                        {(se.mapsQuery || se.where) && (
+                          <a
+                            href={resolveGoogleMapsHref(se.mapsQuery, se.where)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-2 rounded-lg border border-[#eee4da] bg-white text-[11px] font-semibold text-[#1d1b1a] hover:bg-[#fff4ef]"
+                          >
+                            Test map ↗
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeSubEvent(idx)}
+                          className="text-xs font-medium text-[#b3261e] px-2 py-2 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -920,10 +1096,18 @@ export function StudioEditor({
 
             {/* Photos & Video */}
             <div className="bg-white border border-[#eee4da] rounded-[20px] p-6">
-              <h2 className="text-base font-semibold mb-3.5">
-                📸 Photos &amp; video
-              </h2>
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <div>
+                  <h2 className="text-base font-semibold">
+                    📸 Photos &amp; video ({event.photos.length}/{MAX_EVENT_PHOTOS})
+                  </h2>
+                  <span className="text-[11px] text-[#6b6560]">
+                    Max {MAX_EVENT_PHOTOS} photos · auto-compressed to ~220 KB WebP (2 MB limit)
+                  </span>
+                </div>
+                {renderSectionSaveButton("Save photos & video")}
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                 {event.photos.map((photo, idx) => (
                   <div
                     key={photo.id ?? idx}
@@ -950,13 +1134,15 @@ export function StudioEditor({
                     </button>
                   </div>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => photoFileRef.current?.click()}
-                  className="aspect-square rounded-xl border-2 border-dashed border-[#eee4da] grid place-items-center text-2xl text-[#6b6560] cursor-pointer hover:border-[#b4453a]"
-                >
-                  +
-                </button>
+                {event.photos.length < MAX_EVENT_PHOTOS && (
+                  <button
+                    type="button"
+                    onClick={() => photoFileRef.current?.click()}
+                    className="aspect-square rounded-xl border-2 border-dashed border-[#eee4da] grid place-items-center text-2xl text-[#6b6560] cursor-pointer hover:border-[#b4453a]"
+                  >
+                    +
+                  </button>
+                )}
                 <input
                   ref={photoFileRef}
                   type="file"
@@ -968,20 +1154,31 @@ export function StudioEditor({
 
               <div className="flex flex-wrap gap-2 mt-3">
                 <input
-                  placeholder="Or paste photo URL"
+                  placeholder={
+                    event.photos.length >= MAX_EVENT_PHOTOS
+                      ? `Maximum ${MAX_EVENT_PHOTOS} photos reached`
+                      : "Or paste photo URL"
+                  }
+                  disabled={event.photos.length >= MAX_EVENT_PHOTOS}
                   value={newPhotoUrl}
                   onChange={(e) => setNewPhotoUrl(e.target.value)}
-                  className="flex-1 min-w-[180px] px-3 py-2 border border-[#eee4da] rounded-xl text-xs bg-[#fffdfb]"
+                  className="flex-1 min-w-[180px] px-3 py-2 border border-[#eee4da] rounded-xl text-xs bg-[#fffdfb] disabled:opacity-50"
                 />
                 <input
                   placeholder="Caption"
+                  disabled={event.photos.length >= MAX_EVENT_PHOTOS}
                   value={newPhotoCaption}
                   onChange={(e) => setNewPhotoCaption(e.target.value)}
-                  className="w-40 px-3 py-2 border border-[#eee4da] rounded-xl text-xs bg-[#fffdfb]"
+                  className="w-40 px-3 py-2 border border-[#eee4da] rounded-xl text-xs bg-[#fffdfb] disabled:opacity-50"
                 />
                 <button
                   type="button"
+                  disabled={event.photos.length >= MAX_EVENT_PHOTOS}
                   onClick={() => {
+                    if (event.photos.length >= MAX_EVENT_PHOTOS) {
+                      showToast(`Maximum ${MAX_EVENT_PHOTOS} photos allowed.`);
+                      return;
+                    }
                     if (!newPhotoUrl.trim()) return;
                     setEvent((p) => ({
                       ...p,
@@ -993,7 +1190,7 @@ export function StudioEditor({
                     setNewPhotoUrl("");
                     setNewPhotoCaption("");
                   }}
-                  className="px-3 py-2 rounded-xl border border-[#eee4da] text-xs font-semibold cursor-pointer"
+                  className="px-3 py-2 rounded-xl border border-[#eee4da] text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Add URL
                 </button>
@@ -1016,7 +1213,10 @@ export function StudioEditor({
 
             {/* Gifts */}
             <div className="bg-white border border-[#eee4da] rounded-[20px] p-6">
-              <h2 className="text-base font-semibold mb-3.5">💸 Gifts (UPI)</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <h2 className="text-base font-semibold">💸 Gifts (UPI)</h2>
+                {renderSectionSaveButton("Save gifts")}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#6b6560] mb-1.5">

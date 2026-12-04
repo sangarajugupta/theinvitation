@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
-import { createEventForOwner, listEventsForOwner } from "@/lib/event-service";
+import {
+  createEventForOwner,
+  listEventSummariesForOwner,
+} from "@/lib/event-service";
 import type { OccasionType, ThemeSlug } from "@/lib/types";
 import { OCCASIONS } from "@/themes/occasions";
 import { THEMES } from "@/themes/registry";
@@ -23,7 +26,7 @@ export default async function StudioEntryPage({
     redirect(query ? `/login?${query}` : "/login");
   }
 
-  const events = await listEventsForOwner(user.id);
+  const events = await listEventSummariesForOwner(user.id);
   if (events.length > 0 && !params.occasion && !params.theme) {
     redirect(`/studio/${events[0].id}`);
   }

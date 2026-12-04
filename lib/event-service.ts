@@ -27,6 +27,8 @@ const DEFAULT_SECTIONS: InviteSectionsConfig = {
 };
 
 const VALID_THEMES = new Set<string>(THEMES.map((t) => t.slug));
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function formatDateDisplayFromIso(isoOrDate: string): string {
   if (!isoOrDate) return "";
@@ -52,6 +54,43 @@ async function resolveThemeMap(
   return { slugToId, idToSlug };
 }
 
+export interface EventSummaryItem {
+  id: string;
+  title: string;
+  type: OccasionType;
+  status: "draft" | "published" | "archived";
+}
+
+export async function listEventSummariesForOwner(
+  ownerId: string
+): Promise<EventSummaryItem[]> {
+  const supabase = createServiceSupabaseClient();
+  if (!supabase) {
+    return Array.from(getDevStore().events.values())
+      .filter((e) => e.ownerId === ownerId)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((e) => ({
+        id: e.id,
+        title: `${e.line1} ${e.ampText || "&"} ${e.line2}`.trim(),
+        type: e.type,
+        status: e.status,
+      }));
+  }
+
+  const { data: rows } = await supabase
+    .from("events")
+    .select("id, line1, amp_text, line2, type, status")
+    .eq("owner_id", ownerId)
+    .order("updated_at", { ascending: false });
+
+  return (rows ?? []).map((r) => ({
+    id: r.id,
+    title: `${r.line1} ${r.amp_text || "&"} ${r.line2}`.trim(),
+    type: r.type as OccasionType,
+    status: r.status as "draft" | "published" | "archived",
+  }));
+}
+
 export async function listEventsForOwner(
   ownerId: string
 ): Promise<StudioEventRecord[]> {
@@ -62,18 +101,100 @@ export async function listEventsForOwner(
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
-  const { data: rows } = await supabase
-    .from("events")
-    .select("id")
-    .eq("owner_id", ownerId)
-    .order("updated_at", { ascending: false });
+  const [{ data: rows }, { idToSlug }] = await Promise.all([
+    supabase
+      .from("events")
+      .select("*")
+      .eq("owner_id", ownerId)
+      .order("updated_at", { ascending: false }),
+    resolveThemeMap(supabase),
+  ]);
 
-  const results: StudioEventRecord[] = [];
-  for (const row of rows ?? []) {
-    const ev = await getEventForOwner(row.id, ownerId);
-    if (ev) results.push(ev);
-  }
-  return results;
+  const eventsList = rows ?? [];
+  if (eventsList.length === 0) return [];
+
+  const eventIds = eventsList.map((e) => e.id);
+  const [{ data: subRows }, { data: mediaRows }, { data: linkRows }] =
+    await Promise.all([
+      supabase
+        .from("sub_events")
+        .select("*")
+        .in("event_id", eventIds)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("media")
+        .select("*")
+        .in("event_id", eventIds)
+        .eq("kind", "photo")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("share_links")
+        .select("*")
+        .in("event_id", eventIds)
+        .order("created_at", { ascending: true }),
+    ]);
+
+  return eventsList.map((event) => {
+    const defaultThemeSlug =
+      (event.default_theme_id ? idToSlug.get(event.default_theme_id) : undefined) ??
+      "royal";
+
+    return {
+      id: event.id,
+      ownerId: event.owner_id,
+      type: event.type as OccasionType,
+      line1: event.line1,
+      line2: event.line2,
+      smallText: event.small_text || "",
+      ampText: event.amp_text || "",
+      dateDisplay:
+        event.date_display || formatDateDisplayFromIso(event.event_date || ""),
+      eventDate: event.event_date || "",
+      city: event.city || "",
+      upiId: event.upi_id || "",
+      upiQrUrl: event.upi_qr_url || "",
+      giftText: event.gift_text || "",
+      videoUrl: event.video_url || "",
+      defaultThemeSlug,
+      status: event.status,
+      publishedAt: event.published_at ?? undefined,
+      subEvents: (subRows ?? [])
+        .filter((se) => se.event_id === event.id)
+        .map((se) => ({
+          id: se.id,
+          name: se.name,
+          when: se.starts_at,
+          where: se.venue_name,
+          note: se.note || undefined,
+          mapsQuery: se.maps_query,
+        })),
+      photos: (mediaRows ?? [])
+        .filter((m) => m.event_id === event.id)
+        .map((m) => ({
+          id: m.id,
+          url: m.url,
+          caption: m.caption || "",
+        })),
+      shareLinks: (linkRows ?? [])
+        .filter((l) => l.event_id === event.id)
+        .map((l) => ({
+          id: l.id,
+          eventId: l.event_id,
+          slug: l.slug,
+          label: l.label,
+          themeSlug:
+            (l.theme_id ? idToSlug.get(l.theme_id) : undefined) ??
+            defaultThemeSlug,
+          subEventIds: Array.isArray(l.sub_event_ids) ? l.sub_event_ids : [],
+          sections: {
+            ...DEFAULT_SECTIONS,
+            ...((l.sections as Partial<InviteSectionsConfig> | null) ?? {}),
+          },
+          active: Boolean(l.active),
+        })),
+      updatedAt: event.updated_at,
+    };
+  });
 }
 
 export async function getEventForOwner(
@@ -138,6 +259,7 @@ export async function getEventForOwner(
     videoUrl: event.video_url || "",
     defaultThemeSlug,
     status: event.status,
+    publishedAt: event.published_at ?? undefined,
     subEvents: (subRows ?? []).map((se) => ({
       id: se.id,
       name: se.name,
@@ -225,31 +347,67 @@ export async function createEventForOwner(
     )
     .select("id");
 
-  if (draft.photos.length > 0) {
-    await supabase.from("media").insert(
-      draft.photos.map((p, idx) => ({
+  const nowIso = new Date().toISOString();
+  const [{ data: mediaInserted }, { data: linkInserted }] = await Promise.all([
+    draft.photos.length > 0
+      ? supabase
+          .from("media")
+          .insert(
+            draft.photos.map((p, idx) => ({
+              event_id: insertedEvent.id,
+              kind: "photo",
+              url: p.url,
+              caption: p.caption,
+              sort_order: idx,
+            }))
+          )
+          .select("id, url, caption")
+      : Promise.resolve({ data: [] as Array<{ id: string; url: string; caption: string | null }> }),
+    supabase
+      .from("share_links")
+      .insert({
         event_id: insertedEvent.id,
-        kind: "photo",
-        url: p.url,
-        caption: p.caption,
-        sort_order: idx,
-      }))
-    );
-  }
+        slug: generateUnguessableSlug(12),
+        label: "All Guests",
+        theme_id: themeId,
+        sub_event_ids: (subInserted ?? []).map((r) => r.id),
+        sections: DEFAULT_SECTIONS,
+        active: true,
+      })
+      .select("id, event_id, slug, label, sub_event_ids, sections, active")
+      .single(),
+  ]);
 
-  await supabase.from("share_links").insert({
-    event_id: insertedEvent.id,
-    slug: generateUnguessableSlug(12),
-    label: "All Guests",
-    theme_id: themeId,
-    sub_event_ids: (subInserted ?? []).map((r) => r.id),
-    sections: DEFAULT_SECTIONS,
-    active: true,
-  });
-
-  const created = await getEventForOwner(insertedEvent.id, ownerId);
-  if (!created) throw new Error("Failed to load newly created event");
-  return created;
+  return {
+    ...draft,
+    id: insertedEvent.id,
+    subEvents: draft.subEvents.map((se, idx) => ({
+      ...se,
+      id: subInserted?.[idx]?.id ?? se.id,
+    })),
+    photos: (mediaInserted ?? []).map((m) => ({
+      id: m.id,
+      url: m.url,
+      caption: m.caption || "",
+    })),
+    shareLinks: linkInserted
+      ? [
+          {
+            id: linkInserted.id,
+            eventId: linkInserted.event_id,
+            slug: linkInserted.slug,
+            label: linkInserted.label,
+            themeSlug: draft.defaultThemeSlug,
+            subEventIds: Array.isArray(linkInserted.sub_event_ids)
+              ? linkInserted.sub_event_ids
+              : [],
+            sections: DEFAULT_SECTIONS,
+            active: Boolean(linkInserted.active),
+          },
+        ]
+      : [],
+    updatedAt: nowIso,
+  };
 }
 
 export async function updateEventForOwner(
@@ -300,12 +458,29 @@ export async function updateEventForOwner(
         ? { defaultThemeSlug: patch.defaultThemeSlug }
         : {}),
       ...(patch.subEvents !== undefined
-        ? {
-            subEvents: patch.subEvents.map((se) => ({
+        ? (() => {
+            const oldIds = new Set(existing.subEvents.map((se) => se.id));
+            const nextSubEvents = patch.subEvents.map((se) => ({
               ...se,
               id: se.id || crypto.randomUUID(),
-            })),
-          }
+              mapsQuery: (se.mapsQuery ?? "").trim() || se.where,
+            }));
+            const nextIdSet = new Set(nextSubEvents.map((se) => se.id));
+            const addedIds = nextSubEvents
+              .filter((se) => !oldIds.has(se.id))
+              .map((se) => se.id);
+            const nextShareLinks = existing.shareLinks.map((link) => {
+              const filtered = link.subEventIds.filter((id) =>
+                nextIdSet.has(id)
+              );
+              const merged =
+                link.subEventIds.length === 0
+                  ? nextSubEvents.map((s) => s.id)
+                  : Array.from(new Set([...filtered, ...addedIds]));
+              return { ...link, subEventIds: merged };
+            });
+            return { subEvents: nextSubEvents, shareLinks: nextShareLinks };
+          })()
         : {}),
       ...(patch.photos !== undefined
         ? {
@@ -354,20 +529,59 @@ export async function updateEventForOwner(
   }
 
   if (patch.subEvents !== undefined) {
-    await supabase.from("sub_events").delete().eq("event_id", eventId);
-    if (patch.subEvents.length > 0) {
-      await supabase.from("sub_events").insert(
-        patch.subEvents.map((se, idx) => ({
+    const oldIds = new Set(existing.subEvents.map((se) => se.id));
+    const normalizedSubEvents = patch.subEvents.map((se) => ({
+      ...se,
+      id: UUID_REGEX.test(se.id) ? se.id : crypto.randomUUID(),
+      mapsQuery: (se.mapsQuery ?? "").trim() || se.where,
+    }));
+
+    const { error: delErr } = await supabase
+      .from("sub_events")
+      .delete()
+      .eq("event_id", eventId);
+    if (delErr) {
+      throw new Error(delErr.message);
+    }
+
+    if (normalizedSubEvents.length > 0) {
+      const { error: insErr } = await supabase.from("sub_events").insert(
+        normalizedSubEvents.map((se, idx) => ({
+          id: se.id,
           event_id: eventId,
           name: se.name,
           starts_at: se.when,
           venue_name: se.where,
-          maps_query: se.mapsQuery || se.where,
+          maps_query: se.mapsQuery,
           note: se.note ?? null,
           sort_order: idx,
         }))
       );
+      if (insErr) {
+        throw new Error(insErr.message);
+      }
     }
+
+    // Keep share_links.sub_event_ids synced when events are added or removed
+    const nextIdSet = new Set(normalizedSubEvents.map((se) => se.id));
+    const addedIds = normalizedSubEvents
+      .filter((se) => !oldIds.has(se.id))
+      .map((se) => se.id);
+
+    await Promise.all(
+      existing.shareLinks.map((link) => {
+        const filtered = link.subEventIds.filter((id) => nextIdSet.has(id));
+        const nextIds =
+          link.subEventIds.length === 0
+            ? normalizedSubEvents.map((s) => s.id)
+            : Array.from(new Set([...filtered, ...addedIds]));
+        return supabase
+          .from("share_links")
+          .update({ sub_event_ids: nextIds })
+          .eq("id", link.id)
+          .eq("event_id", eventId);
+      })
+    );
   }
 
   if (patch.photos !== undefined) {

@@ -2,21 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { OccasionType, ThemeSlug } from "@/lib/types";
+import type { AuthUserSummary, OccasionType, ThemeSlug } from "@/lib/types";
 import { OCCASION_LIST, OCCASIONS } from "@/themes/occasions";
 import { buildDemoInvite, getThemesByOccasion } from "@/themes/registry";
 import { InviteView } from "@/components/invite/InviteView";
 import { SiteHeader } from "@/components/SiteHeader";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { setAuthUser } from "@/store/slices/authSlice";
 
 const OCCASION_BLURBS: Record<OccasionType, string> = {
   wedding:
-    "Haldi, sangeet, wedding & reception — every function with its own venue.",
+    "Haldi, sangeet, muhurtham, and reception — every ceremony with its own schedule and map pin.",
   birthday:
-    "Kids' parties, first birthdays and milestone 30th / 50th celebrations.",
+    "First birthdays, kids' themes, and milestone 30th or 50th celebrations.",
   housewarming:
-    "Griha Pravesh puja, muhurtham and lunch — with directions to your new home.",
+    "Ganesh Puja, Griha Pravesh muhurtham, and lunch — with direct directions to your new home.",
   other:
-    "Festivals, get-togethers, reunions, naming ceremonies, office events — anything else.",
+    "Festivals, engagements, anniversaries, reunions, or office meets — tailored to any gathering.",
 };
 
 const OCCASION_ORDER: OccasionType[] = [
@@ -56,7 +58,24 @@ function PhoneScaledPreview({
   );
 }
 
-export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
+export function HomeClient({
+  user = null,
+  isLoggedIn,
+}: {
+  user?: AuthUserSummary | null;
+  isLoggedIn?: boolean;
+}) {
+  const dispatch = useAppDispatch();
+  const reduxUser = useAppSelector((s) => s.auth.user);
+  const authInitialized = useAppSelector((s) => s.auth.initialized);
+
+  useEffect(() => {
+    dispatch(setAuthUser(user));
+  }, [dispatch, user]);
+
+  const effectiveUser = authInitialized ? reduxUser : user;
+  const loggedIn =
+    Boolean(effectiveUser) || (Boolean(isLoggedIn) && !authInitialized);
   const [heroOccasion, setHeroOccasion] = useState<OccasionType>("wedding");
   const [heroTheme, setHeroTheme] = useState<ThemeSlug>("royal");
   const [autoRotate, setAutoRotate] = useState(true);
@@ -98,7 +117,7 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
   const showcaseThemes = getThemesByOccasion(showcaseOccasion);
 
-  const createHref = `${isLoggedIn ? "/studio" : "/login"}?occasion=${heroOccasion}&theme=${activeHeroTheme.slug}`;
+  const createHref = `${loggedIn ? "/studio" : "/login"}?occasion=${heroOccasion}&theme=${activeHeroTheme.slug}`;
 
   const selectHeroOccasion = (occ: OccasionType) => {
     setAutoRotate(false);
@@ -113,29 +132,35 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
   return (
     <div className="min-h-screen bg-[#fffaf5] text-[#1d1b1a]">
-      <SiteHeader showMarketingLinks />
+      <SiteHeader
+        showMarketingLinks
+        user={user}
+        isLoggedIn={loggedIn}
+        activeOccasion={showcaseOccasion}
+        onSelectOccasion={selectShowcaseOccasion}
+      />
 
       {/* HERO */}
-      <section className="max-w-[1120px] mx-auto px-6 pt-9 pb-8 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+      <section className="max-w-[1160px] mx-auto px-6 pt-9 pb-8 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
         <div>
-          <span className="inline-block px-3 py-1.5 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
-            💌 4 occasions · 11 themes · one price
+          <span className="inline-block px-3.5 py-1.5 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
+            ✨ Digital Invitation Websites · Free Live Preview
           </span>
           <h1
-            className="text-[clamp(36px,4.6vw,54px)] leading-[1.05] font-semibold mt-3.5 mb-3"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="mt-3.5 mb-3 font-serif text-[clamp(36px,4.4vw,52px)] leading-[1.06] font-semibold"
           >
-            Your invitation,
+            Where Every Celebration
             <br />
-            now a <em className="text-[#b4453a] italic">website.</em>
+            Begins With <em className="text-[#b4453a] italic">One Link.</em>
           </h1>
           <p className="text-[#6b6560] text-base leading-relaxed">
-            One link your guests actually open — events, maps, photos, video,
-            RSVP and UPI gifts. Shared on WhatsApp in a minute.
+            Craft a personalized invitation website that tells your story —
+            ceremony timings, Google Maps directions, photo albums, video,
+            one-tap RSVPs, and direct UPI blessings.
           </p>
 
           <p className="text-[13px] font-bold tracking-[1px] uppercase text-[#6b6560] mt-6 mb-2.5">
-            1 · Choose your occasion
+            1 · Pick your celebration
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {OCCASION_LIST.map((occ) => {
@@ -157,7 +182,7 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
                     {occ.label}
                   </strong>
                   <small className="text-xs text-[#6b6560]">
-                    {occThemes.length} themes
+                    {occThemes.length} designs
                   </small>
                 </button>
               );
@@ -168,7 +193,7 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
             <strong className="text-[34px] font-extrabold">₹199</strong>
             <s className="text-[#6b6560]">₹999</s>
             <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
-              All themes included
+              Launch Offer · All 11 Themes Included
             </span>
           </div>
 
@@ -177,28 +202,37 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
               href={createHref}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#b4453a] text-white font-semibold text-[15px] hover:opacity-95"
             >
-              Create my invite →
+              {loggedIn ? "Create Invite →" : "Customize Free Preview →"}
             </Link>
-            <Link
-              href="/themes"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white border border-[#eee4da] font-semibold text-[15px] hover:bg-[#fffaf5]"
-            >
-              See all 11 themes
-            </Link>
+            {loggedIn ? (
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white border border-[#eee4da] font-semibold text-[15px] hover:bg-[#fffaf5]"
+              >
+                My Account
+              </Link>
+            ) : (
+              <Link
+                href="/themes"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white border border-[#eee4da] font-semibold text-[15px] hover:bg-[#fffaf5]"
+              >
+                Explore All 11 Themes
+              </Link>
+            )}
           </div>
 
           <ul className="flex flex-wrap gap-5 mt-5 text-[13px] text-[#6b6560]">
             <li>
-              <span className="text-[#25d366] font-extrabold">✓ </span>Ready in
-              5 minutes
+              <span className="text-[#25d366] font-extrabold">✓ </span>Free to
+              customize &amp; preview
             </li>
             <li>
-              <span className="text-[#25d366] font-extrabold">✓ </span>Google /
-              Apple login
+              <span className="text-[#25d366] font-extrabold">✓ </span>One-tap
+              Google / Apple sign-in
             </li>
             <li>
               <span className="text-[#25d366] font-extrabold">✓ </span>No app
-              for guests
+              needed for guests
             </li>
           </ul>
         </div>
@@ -206,7 +240,7 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
         {/* 3-phone fan */}
         <div className="text-center">
           <p className="text-[13px] font-bold tracking-[1px] uppercase text-[#6b6560] mb-2.5">
-            2 · Pick a theme{" "}
+            2 · Preview a design{" "}
             <span className="text-[#b4453a]">
               · {OCCASIONS[heroOccasion].emoji} {OCCASIONS[heroOccasion].label}
             </span>
@@ -299,26 +333,26 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
           </div>
 
           <p className="text-xs text-[#6b6560] mt-2.5">
-            Scroll inside the middle phone — it&apos;s the real page your guests
-            will see.
+            Scroll inside the center phone — preview the live mobile layout your
+            guests will open.
           </p>
         </div>
       </section>
 
       {/* OCCASIONS */}
       <section id="occasions" className="py-16 text-center">
-        <div className="max-w-[1120px] mx-auto px-6">
+        <div className="max-w-[1160px] mx-auto px-6">
           <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
-            Occasions
+            Celebrations
           </span>
           <h2
-            className="text-[clamp(28px,4vw,42px)] font-semibold mt-2.5 mb-3"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="mt-2.5 mb-3 font-serif text-[clamp(28px,4vw,42px)] font-semibold"
           >
-            One invite maker. Every celebration.
+            Crafted for Every Milestone.
           </h2>
           <p className="text-[#6b6560] text-[17px]">
-            4 occasions, 11 themes — and every theme is included for ₹199.
+            Four occasions, eleven handcrafted themes — personalize every detail
+            before you pay a rupee.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-9">
@@ -336,8 +370,7 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
                 >
                   <div className="text-[44px]">{occ.emoji}</div>
                   <h3
-                    className="text-[26px] font-semibold mt-2.5 mb-1.5"
-                    style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+                    className="mt-2.5 mb-1.5 font-serif text-[26px] font-semibold"
                   >
                     {occ.label}
                   </h3>
@@ -359,7 +392,7 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
                     ))}
                   </div>
                   <strong className="text-sm text-[#b4453a]">
-                    See {occThemes.length} themes →
+                    Preview {occThemes.length} designs →
                   </strong>
                 </a>
               );
@@ -370,41 +403,41 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
       {/* HOW IT WORKS */}
       <section id="how" className="py-20 text-center">
-        <div className="max-w-[1120px] mx-auto px-6">
+        <div className="max-w-[1160px] mx-auto px-6">
           <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
             How it works
           </span>
           <h2
-            className="text-[clamp(28px,4vw,42px)] font-semibold mt-2.5 mb-3"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="mt-2.5 mb-3 font-serif text-[clamp(28px,4vw,42px)] font-semibold"
           >
-            Login. Fill. Pay. Share.
+            From Draft to Live Link in Minutes.
           </h2>
           <p className="text-[#6b6560] text-[17px]">
-            No password, no app. Sign in free with Google or Apple.
+            Design and preview your full invitation website free — unlock
+            sharing whenever you&apos;re ready.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
             {[
               [
                 "1",
-                "Sign in with Google or Apple",
-                "One-tap social login. No password or OTP delays.",
+                "Sign In & Choose a Style",
+                "Continue with Google or Apple and pick from 11 themes across 4 occasions.",
               ],
               [
                 "2",
-                "Add your details",
-                "Names, events, venues, photos, YouTube video and UPI QR.",
+                "Personalize Your Story",
+                "Add names, ceremony venues, photo memories, YouTube film, and your UPI QR.",
               ],
               [
                 "3",
-                "Pay ₹199 by UPI",
-                "One-time payment. All themes included.",
+                "Publish for ₹199",
+                "One-time payment via UPI or card — all themes and updates included.",
               ],
               [
                 "4",
-                "Share your links",
-                "Different links for friends, office and family — each with its own events.",
+                "Share With Every Group",
+                "Send tailored links to family, friends, or colleagues and track RSVPs live.",
               ],
             ].map(([num, title, desc]) => (
               <div
@@ -424,19 +457,18 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
       {/* THEMES SHOWCASE */}
       <section id="themes" className="py-20 text-center bg-white">
-        <div className="max-w-[1120px] mx-auto px-6">
+        <div className="max-w-[1160px] mx-auto px-6">
           <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
-            Themes
+            Live Designs
           </span>
           <h2
-            className="text-[clamp(28px,4vw,42px)] font-semibold mt-2.5 mb-3"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="mt-2.5 mb-3 font-serif text-[clamp(28px,4vw,42px)] font-semibold"
           >
-            Pick a look. Make it yours.
+            Preview the Exact Guest Experience.
           </h2>
           <p className="text-[#6b6560] text-[17px]">
-            Choose your occasion, then a theme. Scroll inside the phone —
-            it&apos;s the real page your guests will see.
+            Select an occasion and theme, then scroll inside the phone to test
+            countdowns, maps, photos, and RSVPs.
           </p>
 
           <div className="flex flex-wrap gap-2.5 justify-center mt-7">
@@ -479,10 +511,10 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
           <p className="mt-5">
             <Link
-              href="/themes"
+              href={`/themes?category=${showcaseOccasion}`}
               className="text-sm font-medium underline text-[#1d1b1a]"
             >
-              See all 11 themes side by side ↗
+              Compare all 11 themes side by side ↗
             </Link>
           </p>
         </div>
@@ -490,62 +522,61 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
       {/* FEATURES */}
       <section id="features" className="py-20 text-center">
-        <div className="max-w-[1120px] mx-auto px-6">
+        <div className="max-w-[1160px] mx-auto px-6">
           <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
-            Features
+            Built for Hosts &amp; Guests
           </span>
           <h2
-            className="text-[clamp(28px,4vw,42px)] font-semibold mt-2.5 mb-3"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="mt-2.5 mb-3 font-serif text-[clamp(28px,4vw,42px)] font-semibold"
           >
-            Not just an invite. Your event mate.
+            Everything Your Guests Need, In One Link.
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
             {[
               [
                 "✅",
-                "RSVP in one tap",
-                "Guests say yes, no or maybe and how many are coming. Live headcount for you.",
+                "One-Tap Guest RSVPs",
+                "Guests confirm Yes, Maybe, or No with guest count — giving you real-time headcounts per ceremony.",
               ],
               [
                 "📍",
-                "Map directions",
-                "Every function gets its own venue and a Google Maps button.",
+                "Turn-by-Turn Maps",
+                "Each function carries its own venue card and direct Google Maps directions button.",
               ],
               [
                 "📸",
-                "Photo carousel",
-                "Share your favourite moments with captions — swipe-friendly on phones.",
+                "Swipeable Photo Story",
+                "Showcase pre-wedding shoots, family portraits, or throwbacks with captions in a mobile carousel.",
               ],
               [
                 "🎬",
-                "YouTube video",
-                "Paste your pre-wedding film link. It plays right inside the invite.",
+                "Tap-to-Play Video",
+                "Embed your YouTube save-the-date or invitation film cleanly without slowing page load.",
               ],
               [
                 "💸",
-                "Gifts by UPI",
-                "Upload your QR. Blessings go straight to your bank — we never touch your money.",
+                "Direct UPI Blessings",
+                "Display your personal UPI QR and ID — gifts go straight to your bank with zero platform cut.",
               ],
               [
                 "🔗",
-                "Links per group",
-                "Friends see all events, office sees only the reception. Unlimited links.",
+                "Custom Group Links",
+                "Create separate links for family, friends, or office colleagues — showing only relevant functions.",
               ],
               [
-                "👀",
-                "Who opened it",
-                "See opens, RSVPs and wishes per link in your dashboard.",
+                "📊",
+                "Live Visit & RSVP Insights",
+                "Track invite opens per link, RSVP totals, and export your guest list to CSV anytime.",
               ],
               [
                 "💬",
-                "Wishes wall",
-                "Guests leave blessings you can keep forever.",
+                "Digital Wishes Wall",
+                "Collect warm blessings from loved ones and moderate them right from your dashboard.",
               ],
               [
                 "✏️",
-                "Edit anytime",
-                "Change anything — the same link updates instantly. No resending.",
+                "Instant Updates Anytime",
+                "Update timings, venues, or photos after sharing — every link stays up to date automatically.",
               ],
             ].map(([ic, title, desc]) => (
               <div
@@ -565,28 +596,33 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
       {/* PRICING */}
       <section id="pricing" className="py-20 text-center bg-white">
-        <div className="max-w-[1120px] mx-auto px-6">
+        <div className="max-w-[1160px] mx-auto px-6">
           <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
-            Pricing
+            Launch Offer
           </span>
           <h2
-            className="text-[clamp(28px,4vw,42px)] font-semibold mt-2.5 mb-3"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="mt-2.5 mb-3 font-serif text-[clamp(28px,4vw,42px)] font-semibold"
           >
-            Why pay ₹3,000 for a video nobody watches?
+            Simple, Honest Pricing.
           </h2>
+          <p className="text-[#6b6560] text-[17px]">
+            Customize and preview for free — pay once when you&apos;re ready to
+            publish.
+          </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10 max-w-[860px] mx-auto">
             <div className="rounded-3xl p-8 text-left border border-[#eee4da] bg-white">
-              <h3 className="font-semibold text-lg">Video / PDF invite</h3>
-              <div className="text-[44px] font-extrabold my-2.5">₹3,000+</div>
+              <h3 className="font-semibold text-lg">
+                Traditional Video / PDF Card
+              </h3>
+              <div className="text-[44px] font-extrabold my-2.5">₹2,500+</div>
               <ul className="my-5 space-y-2 text-[15px]">
                 {[
-                  "Watched once, if at all",
-                  "Days of editing",
-                  "No idea who is coming",
-                  "Guests still ask for location",
-                  "Can't change after sharing",
+                  "Static file with no live updates",
+                  "No RSVP or headcount tracking",
+                  "Guests still ask for venue pins",
+                  "Same file goes to every group",
+                  "Days of back-and-forth edits",
                 ].map((item) => (
                   <li
                     key={item}
@@ -601,20 +637,20 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
             <div className="rounded-3xl p-8 text-left bg-[#1d1b1a] text-white relative">
               <span className="absolute -top-3 right-6 bg-[#d98b3a] text-white text-xs font-bold px-3 py-1.5 rounded-full">
-                Best value
+                Launch Offer
               </span>
-              <h3 className="font-semibold text-lg">theInvitation</h3>
+              <h3 className="font-semibold text-lg">theInvitation Website</h3>
               <div className="text-[44px] font-extrabold my-2.5">
                 ₹199{" "}
                 <s className="text-lg opacity-50 font-normal ml-1">₹999</s>
               </div>
               <ul className="my-5 space-y-2 text-[15px]">
                 {[
-                  "All themes included",
-                  "Live in 5 minutes",
-                  "RSVP + live headcount",
-                  "Maps, photos, video, UPI gifts",
-                  "Unlimited links, edit anytime",
+                  "Free to customize & preview first",
+                  "All 11 themes unlocked",
+                  "Live RSVPs & per-event headcounts",
+                  "Maps, photos, video & UPI blessings",
+                  "Unlimited group links & instant edits",
                 ].map((item) => (
                   <li
                     key={item}
@@ -629,7 +665,7 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
                 href={createHref}
                 className="w-full inline-flex justify-center items-center py-3.5 px-5 rounded-full bg-[#b4453a] text-white font-semibold"
               >
-                Create my invite →
+                {loggedIn ? "Create Invite →" : "Customize Free Preview →"}
               </Link>
             </div>
           </div>
@@ -643,42 +679,41 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
             FAQ
           </span>
           <h2
-            className="text-[clamp(28px,4vw,42px)] font-semibold mt-2.5 mb-6"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="mt-2.5 mb-6 font-serif text-[clamp(28px,4vw,42px)] font-semibold"
           >
-            Good questions.
+            Frequently Asked Questions
           </h2>
 
           <div className="space-y-3 text-left">
             {[
               [
-                "Which occasions can I create invites for?",
-                "Weddings, birthdays (kids, first birthdays and milestone birthdays), housewarmings / Griha Pravesh, and any other event — festivals, get-togethers, reunions, naming ceremonies or office events. 11 themes in total, all included.",
+                "Which occasions can I design an invitation for?",
+                "Weddings, birthdays (first birthdays, kids' parties, and milestone celebrations), housewarmings / Griha Pravesh, and any other celebration — engagements, anniversaries, festivals, reunions, or office meets.",
                 true,
               ],
               [
-                "Do my guests need to download an app or log in?",
-                "No. Guests just open the link from WhatsApp. Only you sign in, with Google or Apple.",
+                "Can I customize and preview before paying?",
+                "Yes. Sign in free with Google or Apple, enter your details, switch across all 11 themes, and preview the mobile invite in real time. You only pay ₹199 when you're ready to publish live links.",
                 false,
               ],
               [
-                "How many links can I create?",
-                "Unlimited. One for friends, one for office, one for family — each with its own events, theme and sections.",
+                "Do guests need to install an app or sign up?",
+                "Never. Guests simply tap your link from WhatsApp and view the entire invitation right in their phone browser.",
                 false,
               ],
               [
-                "How do gifts work?",
-                "Upload your UPI QR. Guests scan it and money goes straight to your account. We never hold your money.",
+                "How do multiple share links work?",
+                "You can create separate links for Family, Friends, or Office — choosing which functions, theme, and sections each group sees, while all responses flow into one dashboard.",
                 false,
               ],
               [
-                "Can I change details after sharing?",
-                "Yes. Edit anything in your studio and the same link updates instantly.",
+                "Does theInvitation take any fee on UPI gifts?",
+                "No. Your UPI QR code and UPI ID send blessings directly to your own bank account. We never hold or route guest gift funds.",
                 false,
               ],
               [
-                "Is it private?",
-                "Only people with your link can see the invite. It is hidden from Google. RSVPs and wishes are visible only to you.",
+                "Can I update timings or venues after sharing?",
+                "Yes. Any edits you save in your studio update your existing links immediately, so you never have to resend a new link.",
                 false,
               ],
             ].map(([q, a, defaultOpen]) => (
@@ -700,22 +735,22 @@ export function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
       </section>
 
       {/* CTA */}
-      <div className="max-w-[1120px] mx-auto px-6">
+      <div className="max-w-[1160px] mx-auto px-6">
         <div className="rounded-[32px] py-14 px-7 text-center text-white bg-gradient-to-br from-[#b4453a] to-[#d98b3a]">
           <h2
-            className="text-[clamp(28px,4vw,44px)] font-semibold"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
+            className="font-serif text-[clamp(28px,4vw,44px)] font-semibold"
           >
-            Stop making videos. Start sharing a link.
+            Ready to Design Your Invitation?
           </h2>
           <p className="opacity-90 mt-2.5">
-            Your invite can be live before your chai gets cold. ☕
+            Build your full website preview free in minutes — publish only when
+            you love it.
           </p>
           <Link
             href={createHref}
             className="inline-flex items-center mt-6 px-6 py-3.5 rounded-full bg-white text-[#b4453a] font-semibold"
           >
-            Create my invite for ₹199 →
+            {loggedIn ? "Create Invite →" : "Start Customizing Free →"}
           </Link>
         </div>
       </div>

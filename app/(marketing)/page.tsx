@@ -5,5 +5,5 @@ export const dynamic = "force-dynamic";
 
 export default async function MarketingHomePage() {
   const user = await getSessionUser();
-  return <HomeClient isLoggedIn={Boolean(user)} />;
+  return <HomeClient user={user} />;
 }

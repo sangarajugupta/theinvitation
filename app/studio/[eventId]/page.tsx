@@ -1,6 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
-import { getEventForOwner, listEventsForOwner } from "@/lib/event-service";
+import {
+  getEventForOwner,
+  listEventSummariesForOwner,
+} from "@/lib/event-service";
 import { StudioEditor } from "@/components/studio/StudioEditor";
 
 export const dynamic = "force-dynamic";
@@ -16,27 +19,19 @@ export default async function StudioEventPage({
   }
 
   const { eventId } = await params;
-  const [event, allEvents] = await Promise.all([
+  const [event, eventOptions] = await Promise.all([
     getEventForOwner(eventId, user.id),
-    listEventsForOwner(user.id),
+    listEventSummariesForOwner(user.id),
   ]);
   if (!event) {
     notFound();
   }
 
-  const eventOptions = allEvents.map((ev) => ({
-    id: ev.id,
-    title: `${ev.line1} ${ev.ampText || "&"} ${ev.line2}`.trim(),
-    type: ev.type,
-    status: ev.status,
-  }));
-
   return (
     <StudioEditor
       initialEvent={event}
       allEvents={eventOptions}
-      userLabel={user.email || user.name || "Host"}
-      userEmail={user.email || ""}
+      user={user}
     />
   );
 }

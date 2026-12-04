@@ -120,10 +120,7 @@ export function AdminDashboard({
           <span className="inline-block px-3 py-1 rounded-full bg-[#1d1b1a] text-white text-xs font-semibold">
             Admin Console
           </span>
-          <h1
-            className="text-3xl font-semibold mt-1.5"
-            style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
-          >
+          <h1 className="mt-1.5 font-serif text-3xl font-semibold">
             Platform Overview
           </h1>
         </div>

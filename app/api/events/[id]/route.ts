@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { getEventForOwner, updateEventForOwner } from "@/lib/event-service";
+import { MAX_EVENT_PHOTOS } from "@/lib/image-compress";
 
 export async function GET(
   _request: Request,
@@ -28,6 +29,13 @@ export async function PATCH(
   }
   const { id } = await context.params;
   const body = await request.json().catch(() => ({}));
+
+  if (Array.isArray(body.photos) && body.photos.length > MAX_EVENT_PHOTOS) {
+    return NextResponse.json(
+      { error: `Maximum ${MAX_EVENT_PHOTOS} photos allowed per invitation.` },
+      { status: 400 }
+    );
+  }
 
   const updated = await updateEventForOwner(id, user.id, {
     type: body.type,

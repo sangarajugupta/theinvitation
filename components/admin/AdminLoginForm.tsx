@@ -53,10 +53,7 @@ export function AdminLoginForm({ showDevHint }: { showDevHint: boolean }) {
         >
           <div className="text-center">
             <div className="text-4xl">🛡️</div>
-            <h1
-              className="text-[28px] font-semibold mt-2 mb-1"
-              style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
-            >
+            <h1 className="mt-2 mb-1 font-serif text-[28px] font-semibold">
               Admin Sign In
             </h1>
             <p className="text-xs text-[#6b6560]">

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { getEventForOwner } from "@/lib/event-service";
+import { MAX_EVENT_PHOTOS, MAX_UPLOAD_BYTES } from "@/lib/image-compress";
 import { createServiceSupabaseClient } from "@/lib/supabase";
 
 const ALLOWED_MIME_EXT: Record<string, string> = {
@@ -26,6 +27,22 @@ export async function POST(
 
   const body = await request.json().catch(() => ({}));
   const kind = body.kind === "qr" || body.kind === "cover" ? body.kind : "photo";
+  if (kind === "photo" && event.photos.length >= MAX_EVENT_PHOTOS + 4) {
+    return NextResponse.json(
+      { error: `Maximum ${MAX_EVENT_PHOTOS} photos allowed per invitation. Save or remove existing photos first.` },
+      { status: 400 }
+    );
+  }
+  if (
+    typeof body.sizeBytes === "number" &&
+    body.sizeBytes > MAX_UPLOAD_BYTES
+  ) {
+    return NextResponse.json(
+      { error: "Image must be 2 MB or smaller after compression." },
+      { status: 400 }
+    );
+  }
+
   const contentType = String(body.contentType || "image/webp");
   const ext = ALLOWED_MIME_EXT[contentType];
   if (!ext) {

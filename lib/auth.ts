@@ -2,17 +2,12 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
+import type { AuthUserSummary } from "@/lib/types";
 
 export const SESSION_COOKIE_NAME = "ti_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
-export interface SessionUser {
-  id: string;
-  email: string | null;
-  name: string | null;
-  avatarUrl: string | null;
-  provider: string | null;
-}
+export type SessionUser = AuthUserSummary;
 
 interface DevSessionPayload {
   sub: string;
