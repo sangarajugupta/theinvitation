@@ -16,6 +16,11 @@ import { OCCASION_LIST, OCCASIONS } from "@/themes/occasions";
 import { getThemesByOccasion, THEMES } from "@/themes/registry";
 import { InviteView } from "@/components/invite/InviteView";
 import { SiteHeader } from "@/components/SiteHeader";
+import {
+  extractDateAndTimeFromIso,
+  formatScheduleDateTime,
+  parseScheduleWhenToInputs,
+} from "@/lib/date-time";
 import { resolveGoogleMapsHref } from "@/lib/maps";
 import {
   compressImageToWebp,
@@ -145,7 +150,11 @@ export function StudioEditor({
         `Title still uses sample names (${occSample.n1} & ${occSample.n2})`
       );
     }
-    if (event.photos.some((p) => p.url.includes("picsum.photos"))) {
+    if (
+      event.photos.some(
+        (p) => p.url.includes("picsum.photos") || p.url.startsWith("/samples/")
+      )
+    ) {
       warnings.push("Gallery still includes sample stock photos");
     }
     const upi = event.upiId.trim();
@@ -255,17 +264,36 @@ export function StudioEditor({
   const handleOccasionChange = (nextType: OccasionType) => {
     const nextOcc = OCCASIONS[nextType];
     const nextTheme = getThemesByOccasion(nextType)[0].slug;
-    setEvent((prev) => ({
-      ...prev,
-      type: nextType,
-      defaultThemeSlug: nextTheme,
-      smallText: nextOcc.sample.small,
-      ampText: nextOcc.sample.amp,
-      giftText: nextOcc.sample.giftText,
-      shareLinks: prev.shareLinks.map((l) =>
-        l.id === activeLink?.id ? { ...l, themeSlug: nextTheme } : l
-      ),
-    }));
+    const makeId = () =>
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `se-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    setEvent((prev) => {
+      const nextSubEvents =
+        prev.status === "draft"
+          ? nextOcc.sample.events.map((ev) => ({
+              ...ev,
+              id: makeId(),
+            }))
+          : prev.subEvents;
+      const nextSubIds = nextSubEvents.map((se) => se.id);
+
+      return {
+        ...prev,
+        type: nextType,
+        defaultThemeSlug: nextTheme,
+        smallText: nextOcc.sample.small,
+        ampText: nextOcc.sample.amp,
+        giftText: nextOcc.sample.giftText,
+        subEvents: nextSubEvents,
+        shareLinks: prev.shareLinks.map((l) => ({
+          ...l,
+          ...(l.id === activeLink?.id ? { themeSlug: nextTheme } : {}),
+          ...(prev.status === "draft" ? { subEventIds: nextSubIds } : {}),
+        })),
+      };
+    });
   };
 
   const handleThemeSelect = async (slug: ThemeSlug) => {
@@ -302,6 +330,9 @@ export function StudioEditor({
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
         : `se-${Date.now()}`;
+    const defaultDate =
+      extractDateAndTimeFromIso(event.eventDate).date ||
+      new Date().toISOString().slice(0, 10);
     setEvent((prev) => ({
       ...prev,
       subEvents: [
@@ -309,7 +340,7 @@ export function StudioEditor({
         {
           id,
           name: "New Function",
-          when: "Date & Time",
+          when: formatScheduleDateTime(defaultDate, "18:00"),
           where: "Venue",
           note: "",
           mapsQuery: "",
@@ -721,7 +752,9 @@ export function StudioEditor({
     }
   };
 
-  const dateInputVal = event.eventDate ? event.eventDate.slice(0, 10) : "";
+  const { date: dateInputVal, time: timeInputVal } = extractDateAndTimeFromIso(
+    event.eventDate
+  );
 
   return (
     <div className="min-h-screen bg-[#fffaf5] text-[#1d1b1a]">
@@ -904,21 +937,39 @@ export function StudioEditor({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#6b6560] mb-1.5">
-                    {occasionCfg.fieldLabels.date}
+                    {occasionCfg.fieldLabels.date} &amp; time
                   </label>
-                  <input
-                    type="date"
-                    value={dateInputVal}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setEvent((p) => ({
-                        ...p,
-                        eventDate: v ? `${v}T09:30:00` : "",
-                        dateDisplay: v ? formatDateDisplay(v) : p.dateDisplay,
-                      }));
-                    }}
-                    className="w-full px-3.5 py-2.5 border border-[#eee4da] rounded-xl text-sm bg-[#fffdfb]"
-                  />
+                  <div className="grid grid-cols-[1.2fr_1fr] gap-2">
+                    <input
+                      type="date"
+                      aria-label={occasionCfg.fieldLabels.date}
+                      value={dateInputVal}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        const t = timeInputVal || "09:30";
+                        setEvent((p) => ({
+                          ...p,
+                          eventDate: v ? `${v}T${t}:00` : "",
+                          dateDisplay: v ? formatDateDisplay(v) : p.dateDisplay,
+                        }));
+                      }}
+                      className="w-full px-3 py-2.5 border border-[#eee4da] rounded-xl text-sm bg-[#fffdfb]"
+                    />
+                    <input
+                      type="time"
+                      aria-label="Event start time"
+                      value={timeInputVal}
+                      onChange={(e) => {
+                        const t = e.target.value || "09:30";
+                        if (!dateInputVal) return;
+                        setEvent((p) => ({
+                          ...p,
+                          eventDate: `${dateInputVal}T${t}:00`,
+                        }));
+                      }}
+                      className="w-full px-3 py-2.5 border border-[#eee4da] rounded-xl text-sm bg-[#fffdfb]"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#6b6560] mb-1.5">
@@ -1023,103 +1074,148 @@ export function StudioEditor({
                 </div>
               </div>
               <div className="space-y-3">
-                {event.subEvents.map((se, idx) => (
-                  <div
-                    key={se.id}
-                    className="p-3.5 rounded-xl border border-[#eee4da] bg-[#fffdfb] space-y-2.5"
-                  >
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
-                          Function name
-                        </label>
-                        <input
-                          placeholder="e.g. Haldi"
-                          value={se.name}
-                          onChange={(e) =>
-                            updateSubEvent(idx, "name", e.target.value)
-                          }
-                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
-                        />
+                {event.subEvents.map((se, idx) => {
+                  const whenInputs = parseScheduleWhenToInputs(
+                    se.when,
+                    event.eventDate
+                  );
+                  return (
+                    <div
+                      key={se.id}
+                      className="p-3.5 rounded-xl border border-[#eee4da] bg-[#fffdfb] space-y-2.5"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                            Function name
+                          </label>
+                          <input
+                            placeholder="e.g. Haldi"
+                            value={se.name}
+                            onChange={(e) =>
+                              updateSubEvent(idx, "name", e.target.value)
+                            }
+                            className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                            Venue name
+                          </label>
+                          <input
+                            placeholder="e.g. N Convention, Madhapur"
+                            value={se.where}
+                            onChange={(e) =>
+                              updateSubEvent(idx, "where", e.target.value)
+                            }
+                            className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
-                          Date &amp; time
-                        </label>
-                        <input
-                          placeholder="e.g. Sun, 14 Feb · 9:30 AM"
-                          value={se.when}
-                          onChange={(e) =>
-                            updateSubEvent(idx, "when", e.target.value)
-                          }
-                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
-                        />
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                            Date &amp; time{" "}
+                            <span className="font-normal text-[#8b827a]">
+                              ({se.when})
+                            </span>
+                          </label>
+                          <div className="grid grid-cols-[1.2fr_1fr] gap-2">
+                            <input
+                              type="date"
+                              aria-label={`${se.name || "Event"} date`}
+                              value={whenInputs.date}
+                              onChange={(e) => {
+                                const nextDate = e.target.value;
+                                if (!nextDate) return;
+                                updateSubEvent(
+                                  idx,
+                                  "when",
+                                  formatScheduleDateTime(
+                                    nextDate,
+                                    whenInputs.time
+                                  )
+                                );
+                              }}
+                              className="w-full px-2.5 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
+                            />
+                            <input
+                              type="time"
+                              aria-label={`${se.name || "Event"} time`}
+                              value={whenInputs.time}
+                              onChange={(e) => {
+                                const nextTime = e.target.value;
+                                if (!nextTime) return;
+                                const fallbackDate =
+                                  whenInputs.date ||
+                                  dateInputVal ||
+                                  new Date().toISOString().slice(0, 10);
+                                updateSubEvent(
+                                  idx,
+                                  "when",
+                                  formatScheduleDateTime(fallbackDate, nextTime)
+                                );
+                              }}
+                              className="w-full px-2.5 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                            Dress code / note
+                          </label>
+                          <input
+                            placeholder="e.g. Traditional"
+                            value={se.note ?? ""}
+                            onChange={(e) =>
+                              updateSubEvent(idx, "note", e.target.value)
+                            }
+                            className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
-                          Venue name
-                        </label>
-                        <input
-                          placeholder="e.g. N Convention, Madhapur"
-                          value={se.where}
-                          onChange={(e) =>
-                            updateSubEvent(idx, "where", e.target.value)
-                          }
-                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-sm bg-white"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto] gap-2 items-end">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
-                          Dress code / note
-                        </label>
-                        <input
-                          placeholder="e.g. Traditional"
-                          value={se.note ?? ""}
-                          onChange={(e) =>
-                            updateSubEvent(idx, "note", e.target.value)
-                          }
-                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
-                          📍 Google Maps link / location
-                        </label>
-                        <input
-                          type="text"
-                          aria-label="Google Maps link or location"
-                          placeholder="https://maps.app.goo.gl/... or Jubilee Hills Hyderabad"
-                          value={se.mapsQuery}
-                          onChange={(e) =>
-                            updateSubEvent(idx, "mapsQuery", e.target.value)
-                          }
-                          className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
-                        />
-                      </div>
-                      <div className="flex items-center gap-2 pb-0.5">
-                        {(se.mapsQuery || se.where) && (
-                          <a
-                            href={resolveGoogleMapsHref(se.mapsQuery, se.where)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-2.5 py-2 rounded-lg border border-[#eee4da] bg-white text-[11px] font-semibold text-[#1d1b1a] hover:bg-[#fff4ef]"
+
+                      <div className="flex flex-wrap items-end gap-2">
+                        <div className="flex-1 min-w-[200px]">
+                          <label className="block text-[11px] font-semibold text-[#6b6560] mb-1">
+                            📍 Google Maps link / location
+                          </label>
+                          <input
+                            type="text"
+                            aria-label="Google Maps link or location"
+                            placeholder="https://maps.app.goo.gl/... or Jubilee Hills Hyderabad"
+                            value={se.mapsQuery}
+                            onChange={(e) =>
+                              updateSubEvent(idx, "mapsQuery", e.target.value)
+                            }
+                            className="w-full px-3 py-2 border border-[#eee4da] rounded-lg text-xs bg-white"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2 pb-0.5">
+                          {(se.mapsQuery || se.where) && (
+                            <a
+                              href={resolveGoogleMapsHref(se.mapsQuery, se.where)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-2 rounded-lg border border-[#eee4da] bg-white text-[11px] font-semibold text-[#1d1b1a] hover:bg-[#fff4ef]"
+                            >
+                              Test map ↗
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeSubEvent(idx)}
+                            className="text-xs font-medium text-[#b3261e] px-2 py-2 cursor-pointer"
                           >
-                            Test map ↗
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => removeSubEvent(idx)}
-                          className="text-xs font-medium text-[#b3261e] px-2 py-2 cursor-pointer"
-                        >
-                          Remove
-                        </button>
+                            Remove
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 

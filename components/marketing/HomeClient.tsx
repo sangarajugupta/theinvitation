@@ -32,10 +32,12 @@ function PhoneScaledPreview({
   themeSlug,
   scale = 0.77,
   interactive = true,
+  compact = false,
 }: {
   themeSlug: ThemeSlug;
   scale?: number;
   interactive?: boolean;
+  compact?: boolean;
 }) {
   const width = Math.round(375 * scale);
   const height = Math.round(760 * scale);
@@ -43,7 +45,11 @@ function PhoneScaledPreview({
 
   return (
     <div
-      className="relative box-content rounded-[34px] overflow-hidden bg-[#111] shadow-[0_24px_30px_rgba(0,0,0,0.18)] border-[8px] border-[#111]"
+      className={`relative box-content overflow-hidden bg-[#111] border-[#111] ${
+        compact
+          ? "rounded-[20px] border-[4px] shadow-[0_14px_24px_rgba(0,0,0,0.16)]"
+          : "rounded-[34px] border-[8px] shadow-[0_24px_30px_rgba(0,0,0,0.18)]"
+      }`}
       style={{ width: `${width}px`, height: `${height}px` }}
     >
       <div
@@ -141,202 +147,304 @@ export function HomeClient({
       />
 
       {/* HERO */}
-      <section className="max-w-[1160px] mx-auto px-6 pt-9 pb-8 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-        <div>
-          <span className="inline-block px-3.5 py-1.5 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
-            ✨ Digital Invitation Websites · Free Live Preview
-          </span>
-          <h1
-            className="mt-3.5 mb-3 font-serif text-[clamp(36px,4.4vw,52px)] leading-[1.06] font-semibold"
-          >
-            Where Every Celebration
-            <br />
-            Begins With <em className="text-[#b4453a] italic">One Link.</em>
-          </h1>
-          <p className="text-[#6b6560] text-base leading-relaxed">
-            Craft a personalized invitation website that tells your story —
-            ceremony timings, Google Maps directions, photo albums, video,
-            one-tap RSVPs, and direct UPI blessings.
-          </p>
+      <section className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-6 sm:pt-9 pb-8">
+        {(() => {
+          const celebrationPicker = (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+              {OCCASION_LIST.map((occ) => {
+                const occThemes = getThemesByOccasion(occ.type);
+                const isOn = heroOccasion === occ.type;
+                return (
+                  <button
+                    key={occ.type}
+                    type="button"
+                    onClick={() => selectHeroOccasion(occ.type)}
+                    className={`relative overflow-hidden rounded-2xl p-2.5 sm:p-3 pb-3 text-left border transition cursor-pointer ${
+                      isOn
+                        ? "border-[#b4453a] bg-[#fff4ef] shadow-[inset_0_0_0_1px_#b4453a]"
+                        : "border-[#eee4da] bg-white hover:-translate-y-0.5 hover:shadow-md"
+                    }`}
+                  >
+                    <span className="text-[22px] sm:text-[26px] block">
+                      {occ.emoji}
+                    </span>
+                    <strong className="block text-xs sm:text-sm mt-1 text-[#1d1b1a]">
+                      {occ.label}
+                    </strong>
+                    <small className="text-[11px] sm:text-xs text-[#6b6560]">
+                      {occThemes.length} designs
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          );
 
-          <p className="text-[13px] font-bold tracking-[1px] uppercase text-[#6b6560] mt-6 mb-2.5">
-            1 · Pick your celebration
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {OCCASION_LIST.map((occ) => {
-              const occThemes = getThemesByOccasion(occ.type);
-              const isOn = heroOccasion === occ.type;
-              return (
+          const themePills = (
+            <div className="flex flex-wrap gap-2 justify-center">
+              {heroThemes.map((t) => (
                 <button
-                  key={occ.type}
+                  key={t.slug}
                   type="button"
-                  onClick={() => selectHeroOccasion(occ.type)}
-                  className={`relative overflow-hidden rounded-2xl p-3 pb-3.5 text-left border transition cursor-pointer ${
-                    isOn
-                      ? "border-[#b4453a] bg-[#fff4ef] shadow-[inset_0_0_0_1px_#b4453a]"
-                      : "border-[#eee4da] bg-white hover:-translate-y-0.5 hover:shadow-md"
+                  onClick={() => {
+                    setAutoRotate(false);
+                    setHeroTheme(t.slug);
+                  }}
+                  style={{
+                    backgroundColor: t.swatchColors[0],
+                    color: t.swatchColors[2],
+                  }}
+                  className={`px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold border border-[#e5ddd3] cursor-pointer ${
+                    activeHeroTheme.slug === t.slug
+                      ? "outline-2 outline-[#1d1b1a] outline-offset-2"
+                      : ""
                   }`}
                 >
-                  <span className="text-[26px] block">{occ.emoji}</span>
-                  <strong className="block text-sm mt-1 text-[#1d1b1a]">
-                    {occ.label}
-                  </strong>
-                  <small className="text-xs text-[#6b6560]">
-                    {occThemes.length} designs
-                  </small>
+                  {t.name}
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="inline-flex items-baseline gap-2.5 my-4">
-            <strong className="text-[34px] font-extrabold">₹199</strong>
-            <s className="text-[#6b6560]">₹999</s>
-            <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
-              Launch Offer · All 11 Themes Included
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href={createHref}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#b4453a] text-white font-semibold text-[15px] hover:opacity-95"
-            >
-              {loggedIn ? "Create Invite →" : "Customize Free Preview →"}
-            </Link>
-            {loggedIn ? (
-              <Link
-                href="/account"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white border border-[#eee4da] font-semibold text-[15px] hover:bg-[#fffaf5]"
-              >
-                My Account
-              </Link>
-            ) : (
-              <Link
-                href="/themes"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white border border-[#eee4da] font-semibold text-[15px] hover:bg-[#fffaf5]"
-              >
-                Explore All 11 Themes
-              </Link>
-            )}
-          </div>
-
-          <ul className="flex flex-wrap gap-5 mt-5 text-[13px] text-[#6b6560]">
-            <li>
-              <span className="text-[#25d366] font-extrabold">✓ </span>Free to
-              customize &amp; preview
-            </li>
-            <li>
-              <span className="text-[#25d366] font-extrabold">✓ </span>One-tap
-              Google / Apple sign-in
-            </li>
-            <li>
-              <span className="text-[#25d366] font-extrabold">✓ </span>No app
-              needed for guests
-            </li>
-          </ul>
-        </div>
-
-        {/* 3-phone fan */}
-        <div className="text-center">
-          <p className="text-[13px] font-bold tracking-[1px] uppercase text-[#6b6560] mb-2.5">
-            2 · Preview a design{" "}
-            <span className="text-[#b4453a]">
-              · {OCCASIONS[heroOccasion].emoji} {OCCASIONS[heroOccasion].label}
-            </span>
-          </p>
-
-          <div className="relative h-[600px] max-w-[540px] mx-auto flex items-start justify-center">
-            {prevHeroTheme && (
-              <div
-                role="button"
-                tabIndex={0}
-                aria-label={`Preview ${prevHeroTheme.name}`}
-                onClick={() => {
-                  setAutoRotate(false);
-                  setHeroTheme(prevHeroTheme.slug);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setAutoRotate(false);
-                    setHeroTheme(prevHeroTheme.slug);
-                  }
-                }}
-                className="hidden sm:block absolute left-0 top-16 -rotate-[7deg] opacity-90 hover:opacity-100 transition z-10 cursor-pointer"
-              >
-                <PhoneScaledPreview
-                  themeSlug={prevHeroTheme.slug}
-                  scale={0.57}
-                  interactive={false}
-                />
-              </div>
-            )}
-
-            <div className="relative z-20">
-              <PhoneScaledPreview
-                themeSlug={activeHeroTheme.slug}
-                scale={0.77}
-                interactive
-              />
+              ))}
             </div>
+          );
 
-            {nextHeroTheme && (
-              <div
-                role="button"
-                tabIndex={0}
-                aria-label={`Preview ${nextHeroTheme.name}`}
-                onClick={() => {
-                  setAutoRotate(false);
-                  setHeroTheme(nextHeroTheme.slug);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setAutoRotate(false);
-                    setHeroTheme(nextHeroTheme.slug);
-                  }
-                }}
-                className="hidden sm:block absolute right-0 top-16 rotate-[7deg] opacity-90 hover:opacity-100 transition z-10 cursor-pointer"
+          const ctaButtons = (
+            <div className="flex flex-wrap gap-2.5 sm:gap-3">
+              <Link
+                href={createHref}
+                className="inline-flex items-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-full bg-[#b4453a] text-white font-semibold text-sm sm:text-[15px] hover:opacity-95"
               >
-                <PhoneScaledPreview
-                  themeSlug={nextHeroTheme.slug}
-                  scale={0.57}
-                  interactive={false}
-                />
+                {loggedIn ? "Create Invite →" : "Customize Free Preview →"}
+              </Link>
+              {loggedIn ? (
+                <Link
+                  href="/account"
+                  className="inline-flex items-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-full bg-white border border-[#eee4da] font-semibold text-sm sm:text-[15px] hover:bg-[#fffaf5]"
+                >
+                  My Account
+                </Link>
+              ) : (
+                <Link
+                  href="/themes"
+                  className="inline-flex items-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-full bg-white border border-[#eee4da] font-semibold text-sm sm:text-[15px] hover:bg-[#fffaf5]"
+                >
+                  Explore All 11 Themes
+                </Link>
+              )}
+            </div>
+          );
+
+          const benefitBullets = (
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 mt-4 sm:mt-5 text-[12px] sm:text-[13px] text-[#6b6560]">
+              <li>
+                <span className="text-[#25d366] font-extrabold">✓ </span>Free to
+                customize &amp; preview
+              </li>
+              <li>
+                <span className="text-[#25d366] font-extrabold">✓ </span>One-tap
+                Google / Apple sign-in
+              </li>
+              <li>
+                <span className="text-[#25d366] font-extrabold">✓ </span>No app
+                needed for guests
+              </li>
+            </ul>
+          );
+
+          return (
+            <>
+              {/* MOBILE & TABLET HERO (< lg): Text & Live Phone Preview Side-by-Side */}
+              <div className="lg:hidden space-y-5">
+                <div className="grid grid-cols-[1fr_136px] sm:grid-cols-[1fr_196px] gap-3 sm:gap-6 items-center">
+                  <div className="min-w-0">
+                    <span className="inline-block px-2.5 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[11px] sm:text-xs font-semibold">
+                      ✨ Digital Invitation Websites
+                    </span>
+                    <h1 className="mt-2.5 mb-2 font-serif text-[25px] sm:text-[36px] leading-[1.08] font-semibold">
+                      Where Every Celebration Begins With{" "}
+                      <em className="text-[#b4453a] italic">One Link.</em>
+                    </h1>
+                    <p className="text-[#6b6560] text-xs sm:text-sm leading-relaxed">
+                      Timings, Google Maps, photos, video, RSVPs &amp; UPI
+                      blessings on one link.
+                    </p>
+                    <div className="inline-flex flex-wrap items-baseline gap-2 mt-3">
+                      <strong className="text-[26px] sm:text-[32px] font-extrabold">
+                        ₹199
+                      </strong>
+                      <s className="text-xs sm:text-sm text-[#6b6560]">₹999</s>
+                      <span className="px-2 py-0.5 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[11px] font-semibold">
+                        Free Preview
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-center shrink-0">
+                    <div className="sm:hidden">
+                      <PhoneScaledPreview
+                        themeSlug={activeHeroTheme.slug}
+                        scale={0.34}
+                        interactive
+                        compact
+                      />
+                    </div>
+                    <div className="hidden sm:block">
+                      <PhoneScaledPreview
+                        themeSlug={activeHeroTheme.slug}
+                        scale={0.48}
+                        interactive
+                        compact
+                      />
+                    </div>
+                    <Link
+                      href={`/i/demo-${activeHeroTheme.slug}`}
+                      className="mt-2 text-[11px] font-semibold text-[#b4453a] underline"
+                    >
+                      {activeHeroTheme.name} demo ↗
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-[11px] font-bold tracking-[1px] uppercase text-[#6b6560] mb-2">
+                      1 · Pick celebration ·{" "}
+                      <span className="text-[#b4453a]">
+                        {OCCASIONS[heroOccasion].emoji}{" "}
+                        {OCCASIONS[heroOccasion].label}
+                      </span>
+                    </p>
+                    {celebrationPicker}
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-bold tracking-[1px] uppercase text-[#6b6560] mb-2 text-center">
+                      2 · Tap a theme to switch live preview above
+                    </p>
+                    {themePills}
+                  </div>
+
+                  <div className="pt-1">{ctaButtons}</div>
+                  {benefitBullets}
+                </div>
               </div>
-            )}
-          </div>
 
-          <div className="flex flex-wrap gap-2 justify-center mt-2">
-            {heroThemes.map((t) => (
-              <button
-                key={t.slug}
-                type="button"
-                onClick={() => {
-                  setAutoRotate(false);
-                  setHeroTheme(t.slug);
-                }}
-                style={{
-                  backgroundColor: t.swatchColors[0],
-                  color: t.swatchColors[2],
-                }}
-                className={`px-3.5 py-2 rounded-full text-[13px] font-semibold border border-[#e5ddd3] cursor-pointer ${
-                  activeHeroTheme.slug === t.slug
-                    ? "outline-2 outline-[#1d1b1a] outline-offset-2"
-                    : ""
-                }`}
-              >
-                {t.name}
-              </button>
-            ))}
-          </div>
+              {/* DESKTOP HERO (lg+): Classic 2-Column 3-Phone Fan */}
+              <div className="hidden lg:grid lg:grid-cols-2 lg:gap-10 lg:items-center">
+                <div>
+                  <span className="inline-block px-3.5 py-1.5 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
+                    ✨ Digital Invitation Websites · Free Live Preview
+                  </span>
+                  <h1 className="mt-3.5 mb-3 font-serif text-[clamp(36px,4.4vw,52px)] leading-[1.06] font-semibold">
+                    Where Every Celebration
+                    <br />
+                    Begins With{" "}
+                    <em className="text-[#b4453a] italic">One Link.</em>
+                  </h1>
+                  <p className="text-[#6b6560] text-base leading-relaxed">
+                    Craft a personalized invitation website that tells your story
+                    — ceremony timings, Google Maps directions, photo albums,
+                    video, one-tap RSVPs, and direct UPI blessings.
+                  </p>
 
-          <p className="text-xs text-[#6b6560] mt-2.5">
-            Scroll inside the center phone — preview the live mobile layout your
-            guests will open.
-          </p>
-        </div>
+                  <p className="text-[13px] font-bold tracking-[1px] uppercase text-[#6b6560] mt-6 mb-2.5">
+                    1 · Pick your celebration
+                  </p>
+                  {celebrationPicker}
+
+                  <div className="inline-flex items-baseline gap-2.5 my-4">
+                    <strong className="text-[34px] font-extrabold">₹199</strong>
+                    <s className="text-[#6b6560]">₹999</s>
+                    <span className="inline-block px-3 py-1 rounded-full bg-[#fbe9e2] text-[#b4453a] text-[13px] font-semibold">
+                      Launch Offer · All 11 Themes Included
+                    </span>
+                  </div>
+
+                  {ctaButtons}
+                  {benefitBullets}
+                </div>
+
+                {/* 3-phone fan */}
+                <div className="text-center">
+                  <p className="text-[13px] font-bold tracking-[1px] uppercase text-[#6b6560] mb-2.5">
+                    2 · Preview a design{" "}
+                    <span className="text-[#b4453a]">
+                      · {OCCASIONS[heroOccasion].emoji}{" "}
+                      {OCCASIONS[heroOccasion].label}
+                    </span>
+                  </p>
+
+                  <div className="relative h-[600px] max-w-[540px] mx-auto flex items-start justify-center">
+                    {prevHeroTheme && (
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Preview ${prevHeroTheme.name}`}
+                        onClick={() => {
+                          setAutoRotate(false);
+                          setHeroTheme(prevHeroTheme.slug);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setAutoRotate(false);
+                            setHeroTheme(prevHeroTheme.slug);
+                          }
+                        }}
+                        className="absolute left-0 top-16 -rotate-[7deg] opacity-90 hover:opacity-100 transition z-10 cursor-pointer"
+                      >
+                        <PhoneScaledPreview
+                          themeSlug={prevHeroTheme.slug}
+                          scale={0.57}
+                          interactive={false}
+                        />
+                      </div>
+                    )}
+
+                    <div className="relative z-20">
+                      <PhoneScaledPreview
+                        themeSlug={activeHeroTheme.slug}
+                        scale={0.77}
+                        interactive
+                      />
+                    </div>
+
+                    {nextHeroTheme && (
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Preview ${nextHeroTheme.name}`}
+                        onClick={() => {
+                          setAutoRotate(false);
+                          setHeroTheme(nextHeroTheme.slug);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setAutoRotate(false);
+                            setHeroTheme(nextHeroTheme.slug);
+                          }
+                        }}
+                        className="absolute right-0 top-16 rotate-[7deg] opacity-90 hover:opacity-100 transition z-10 cursor-pointer"
+                      >
+                        <PhoneScaledPreview
+                          themeSlug={nextHeroTheme.slug}
+                          scale={0.57}
+                          interactive={false}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-2">{themePills}</div>
+
+                  <p className="text-xs text-[#6b6560] mt-2.5">
+                    Scroll inside the center phone — preview the live mobile
+                    layout your guests will open.
+                  </p>
+                </div>
+              </div>
+            </>
+          );
+        })()}
       </section>
 
       {/* OCCASIONS */}

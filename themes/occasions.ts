@@ -20,6 +20,7 @@ export interface OccasionConfig {
 }
 
 const DEFAULT_YOUTUBE = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+const WEDDING_YOUTUBE = "https://www.youtube.com/watch?v=kVh9biM4kuA";
 
 function picsumPhotos(seed: string, captions: string[]) {
   return captions.map((caption, i) => ({
@@ -84,13 +85,13 @@ export const OCCASIONS: Record<OccasionType, OccasionConfig> = {
           mapsQuery: "N Convention Hyderabad",
         },
       ],
-      photos: picsumPhotos("wedding", [
-        "Where it all began · 2021",
-        "Our first trip together",
-        "The proposal 💍",
-        "Engagement day",
-        "Pre-wedding shoot",
-      ]),
+      photos: [
+        { url: "/samples/wedding-1.webp", caption: "Where it all began · 2021" },
+        { url: "/samples/wedding-2.webp", caption: "Our first trip together" },
+        { url: "/samples/wedding-3.webp", caption: "The proposal 💍" },
+        { url: "/samples/wedding-4.webp", caption: "Engagement day" },
+        { url: "/samples/wedding-5.webp", caption: "Pre-wedding shoot" },
+      ],
       giftText:
         "Your presence is our gift. If you wish to bless us, scan to pay via UPI.",
       upiId: "ananya.rahul@upi",
@@ -104,7 +105,7 @@ export const OCCASIONS: Record<OccasionType, OccasionConfig> = {
           msg: "Wishing you a lifetime of love and happiness.",
         },
       ],
-      youtubeUrl: DEFAULT_YOUTUBE,
+      youtubeUrl: WEDDING_YOUTUBE,
     },
   },
   birthday: {
@@ -139,26 +140,10 @@ export const OCCASIONS: Record<OccasionType, OccasionConfig> = {
       events: [
         {
           id: "b-cake",
-          name: "Cake Cutting",
+          name: "Cake Cutting & Dinner",
           when: "Sun, 20 Dec · 5:00 PM",
           where: "The Grand Banquet, Koramangala",
-          note: "🎂 Don't be late for cake!",
-          mapsQuery: "Koramangala Bengaluru",
-        },
-        {
-          id: "b-games",
-          name: "Music & Games",
-          when: "Sun, 20 Dec · 6:00 PM",
-          where: "The Grand Banquet, Koramangala",
-          note: "🎶 DJ, games & a magic show",
-          mapsQuery: "Koramangala Bengaluru",
-        },
-        {
-          id: "b-dinner",
-          name: "Dinner",
-          when: "Sun, 20 Dec · 8:00 PM",
-          where: "The Grand Banquet, Koramangala",
-          note: "🍕 Buffet dinner",
+          note: "🎂 Cake cutting, games & dinner",
           mapsQuery: "Koramangala Bengaluru",
         },
       ],
@@ -210,27 +195,11 @@ export const OCCASIONS: Record<OccasionType, OccasionConfig> = {
       city: "Whitefield, Bengaluru",
       events: [
         {
-          id: "h-ganesh",
-          name: "Ganesh Puja",
-          when: "Mon, 18 Jan · 7:00 AM",
-          where: "Flat 402, Prestige Lakeside, Whitefield",
-          note: "🙏 Family & close friends",
-          mapsQuery: "Prestige Lakeside Habitat Whitefield",
-        },
-        {
           id: "h-griha",
-          name: "Griha Pravesh",
-          when: "Mon, 18 Jan · 9:15 AM (Muhurtham)",
+          name: "Griha Pravesh & Puja",
+          when: "Mon, 18 Jan · 9:15 AM",
           where: "Flat 402, Prestige Lakeside, Whitefield",
-          note: "🪔 Traditional attire",
-          mapsQuery: "Prestige Lakeside Habitat Whitefield",
-        },
-        {
-          id: "h-lunch",
-          name: "Lunch",
-          when: "Mon, 18 Jan · 12:30 PM",
-          where: "Clubhouse, Prestige Lakeside",
-          note: "🍛 Traditional meal",
+          note: "🪔 Followed by traditional lunch",
           mapsQuery: "Prestige Lakeside Habitat Whitefield",
         },
       ],
@@ -285,27 +254,11 @@ export const OCCASIONS: Record<OccasionType, OccasionConfig> = {
       city: "Gurugram",
       events: [
         {
-          id: "o-welcome",
-          name: "Welcome & Rangoli",
-          when: "Fri, 29 Oct · 6:00 PM",
-          where: "Kapoor Residence, DLF Phase 2",
-          note: "✨ Ethnic wear",
-          mapsQuery: "DLF Phase 2 Gurugram",
-        },
-        {
-          id: "o-puja",
-          name: "Lakshmi Puja",
+          id: "o-celebration",
+          name: "Celebration & Dinner",
           when: "Fri, 29 Oct · 7:00 PM",
           where: "Kapoor Residence, DLF Phase 2",
-          note: "🪔 Diyas & prasad",
-          mapsQuery: "DLF Phase 2 Gurugram",
-        },
-        {
-          id: "o-dinner",
-          name: "Dinner & Celebrations",
-          when: "Fri, 29 Oct · 8:30 PM",
-          where: "Kapoor Residence, DLF Phase 2",
-          note: "🎆 Music & dinner",
+          note: "✨ Ethnic wear · music & dinner",
           mapsQuery: "DLF Phase 2 Gurugram",
         },
       ],
