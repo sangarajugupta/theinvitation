@@ -130,8 +130,36 @@ export function StudioEditor({
   const [newPhotoUrl, setNewPhotoUrl] = useState("");
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
   const [newLinkLabel, setNewLinkLabel] = useState("");
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null);
   const qrFileRef = useRef<HTMLInputElement>(null);
+
+  const prePublishWarnings = useMemo(() => {
+    const warnings: string[] = [];
+    const occSample = OCCASIONS[event.type]?.sample ?? OCCASIONS.wedding.sample;
+    if (
+      event.line1.trim() === occSample.n1 &&
+      event.line2.trim() === occSample.n2
+    ) {
+      warnings.push(
+        `Title still uses sample names (${occSample.n1} & ${occSample.n2})`
+      );
+    }
+    if (event.photos.some((p) => p.url.includes("picsum.photos"))) {
+      warnings.push("Gallery still includes sample stock photos");
+    }
+    const upi = event.upiId.trim();
+    if (
+      (!upi ||
+        /^(ananya\.rahul|sharma\.family|kapoor\.family|teamnova)@upi$/i.test(
+          upi
+        )) &&
+      !event.upiQrUrl.trim()
+    ) {
+      warnings.push("UPI ID / QR is blank or still set to a sample ID");
+    }
+    return warnings;
+  }, [event]);
 
   const showToast = (msg: string) => {
     dispatch(showUiToast(msg));
@@ -626,8 +654,9 @@ export function StudioEditor({
         }
         setPayModalOpen(false);
         setEvent((prev) => ({ ...prev, status: "published" }));
-        showToast("🎉 Payment verified (dev mode)! Your invite is live.");
-        setTimeout(() => router.push(`/account/${event.id}`), 1100);
+        setShareModalOpen(true);
+        showToast("🎉 Payment verified! Your invite is live.");
+        setPaying(false);
         return;
       }
 
@@ -674,8 +703,8 @@ export function StudioEditor({
           if (verifyRes.ok) {
             setPayModalOpen(false);
             setEvent((prev) => ({ ...prev, status: "published" }));
+            setShareModalOpen(true);
             showToast("🎉 Payment successful! Your invite is live.");
-            setTimeout(() => router.push(`/account/${event.id}`), 1100);
           } else {
             showToast("Payment verification failed. Contact support.");
           }
@@ -1458,21 +1487,100 @@ export function StudioEditor({
         </div>
       </div>
 
+      {/* Mobile Floating Preview Trigger */}
+      <button
+        type="button"
+        onClick={() => setMobilePreviewOpen(true)}
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#1d1b1a] px-5 py-3 text-sm font-semibold text-white shadow-xl lg:hidden cursor-pointer"
+      >
+        <span>👁️ Live Preview</span>
+      </button>
+
+      {/* Mobile Live Preview Overlay */}
+      {mobilePreviewOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#1d1b1a] lg:hidden">
+          <div className="flex items-center justify-between border-b border-white/15 px-4 py-3 text-white">
+            <span className="text-sm font-semibold">Live Invite Preview</span>
+            <div className="flex items-center gap-2">
+              {event.status === "published" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobilePreviewOpen(false);
+                    setShareModalOpen(true);
+                  }}
+                  className="rounded-full bg-[#1f7a3d] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Share Link
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobilePreviewOpen(false);
+                    setPayModalOpen(true);
+                  }}
+                  className="rounded-full bg-[#b4453a] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Publish · ₹199
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen(false)}
+                className="rounded-full border border-white/25 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                Close ✕
+              </button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto py-5 flex justify-center">
+            <div className="relative box-content w-[320px] h-[648px] rounded-[36px] border-[8px] border-[#000] bg-[#111] shadow-2xl overflow-hidden shrink-0">
+              <div className="w-[375px] h-[760px] origin-top-left scale-[0.853] overflow-y-auto overflow-x-hidden">
+                <InviteView data={liveInviteData} />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Publish modal (Razorpay ₹199 checkout) */}
       {payModalOpen && event.status !== "published" && (
         <div className="fixed inset-0 z-50 bg-black/45 grid place-items-center p-4">
-          <div className="bg-white rounded-3xl p-7 max-w-[360px] w-full text-center shadow-2xl">
+          <div className="bg-white rounded-3xl p-7 max-w-[400px] w-full text-center shadow-2xl">
             <div className="text-4xl">🔒</div>
             <h3 className="text-lg font-semibold mt-2">Publish your invite</h3>
-            <div className="text-[40px] font-extrabold my-2">₹199</div>
-            <p className="text-sm text-[#6b6560]">
-              One-time · All themes · Unlimited links
+            <div className="text-[40px] font-extrabold my-1.5">₹199</div>
+            <p className="text-xs text-[#6b6560]">
+              Instant activation · No watermark · Unlimited edits even after
+              payment
             </p>
-            <div className="flex gap-2 justify-center my-4">
-              {["GPay", "PhonePe", "Paytm", "Any UPI"].map((app) => (
+
+            {prePublishWarnings.length > 0 && (
+              <div className="mt-4 rounded-2xl border border-[#f5d598] bg-[#fff9ec] p-3.5 text-left">
+                <div className="text-xs font-semibold text-[#8a5700]">
+                  ⚠️ Quick check before publishing
+                </div>
+                <ul className="mt-1.5 space-y-1 text-[11px] text-[#785116] list-disc pl-4">
+                  {prePublishWarnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => setPayModalOpen(false)}
+                  className="mt-2 text-[11px] font-semibold text-[#b4453a] underline cursor-pointer"
+                >
+                  Go back &amp; update first
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2 justify-center my-4">
+              {["GPay", "PhonePe", "Paytm", "Cards & Netbanking"].map((app) => (
                 <span
                   key={app}
-                  className="px-2.5 py-1.5 border border-[#eee4da] rounded-lg text-xs font-semibold"
+                  className="px-2.5 py-1 border border-[#eee4da] rounded-lg text-[11px] font-semibold text-[#1d1b1a]"
                 >
                   {app}
                 </span>
@@ -1482,9 +1590,11 @@ export function StudioEditor({
               type="button"
               disabled={paying}
               onClick={() => void handlePayWithRazorpay()}
-              className="w-full py-3 rounded-full bg-[#b4453a] text-white font-semibold text-sm cursor-pointer disabled:opacity-60"
+              className="w-full py-3 rounded-full bg-[#b4453a] text-white font-semibold text-sm cursor-pointer disabled:opacity-60 hover:opacity-95"
             >
-              {paying ? "Opening checkout…" : "Pay with UPI (Razorpay)"}
+              {paying
+                ? "Opening checkout…"
+                : "Pay ₹199 · UPI / Card / Netbanking"}
             </button>
             <button
               type="button"
@@ -1507,7 +1617,8 @@ export function StudioEditor({
                 Your invite is live!
               </h3>
               <p className="text-xs text-[#6b6560] mt-1">
-                Edits update these links automatically — no need to resend.
+                Copy your link or send directly on WhatsApp. Edits you save
+                here update existing links automatically.
               </p>
             </div>
             <div className="mt-5 space-y-2.5 max-h-[260px] overflow-y-auto">
@@ -1544,13 +1655,22 @@ export function StudioEditor({
                   </div>
                 ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setShareModalOpen(false)}
-              className="mt-5 w-full py-2.5 rounded-full bg-[#1d1b1a] text-white text-sm font-semibold cursor-pointer"
-            >
-              Done
-            </button>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link
+                href={`/account/${event.id}`}
+                onClick={() => setShareModalOpen(false)}
+                className="flex-1 min-w-[150px] py-2.5 rounded-full border border-[#eee4da] bg-[#fffaf5] text-[#1d1b1a] text-sm font-semibold text-center hover:bg-[#fff4ef]"
+              >
+                📊 View Guest RSVPs →
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                className="flex-1 min-w-[140px] py-2.5 rounded-full bg-[#1d1b1a] text-white text-sm font-semibold cursor-pointer"
+              >
+                Done editing
+              </button>
+            </div>
           </div>
         </div>
       )}

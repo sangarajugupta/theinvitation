@@ -93,18 +93,26 @@ export default async function ThemesGalleryPage({
                               <InviteView data={demoData} />
                             </div>
                           </div>
-                          <div className="text-center mt-3.5">
-                            <div className="font-semibold">
-                              {theme.name}{" "}
+                          <div className="text-center mt-4 space-y-2">
+                            <div className="font-semibold text-[#1d1b1a]">
+                              {theme.name}
+                            </div>
+                            <div className="text-xs text-[#666]">
+                              {theme.desc}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                              <Link
+                                href={`${user ? "/studio" : "/login"}?occasion=${occ.type}&theme=${theme.slug}`}
+                                className="px-4 py-2 rounded-full bg-[#b4453a] text-white text-xs font-semibold hover:opacity-95 transition"
+                              >
+                                Customize {theme.name} →
+                              </Link>
                               <Link
                                 href={`/i/demo-${theme.slug}`}
-                                className="text-xs font-medium underline text-[#555] ml-1.5"
+                                className="px-3.5 py-2 rounded-full border border-[#d6cfc7] bg-white text-xs font-semibold text-[#1d1b1a] hover:bg-[#fffaf5] transition"
                               >
-                                Open /i/demo-{theme.slug} ↗
+                                Full demo ↗
                               </Link>
-                            </div>
-                            <div className="text-xs text-[#777] mt-0.5">
-                              {theme.desc}
                             </div>
                           </div>
                         </div>
