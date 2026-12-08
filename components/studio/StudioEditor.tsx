@@ -15,6 +15,7 @@ import type {
 import { OCCASION_LIST, OCCASIONS } from "@/themes/occasions";
 import { getThemesByOccasion, THEMES } from "@/themes/registry";
 import { InviteView } from "@/components/invite/InviteView";
+import { ScrollablePhoneFrame } from "@/components/invite/ScrollablePhoneFrame";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
   extractDateAndTimeFromIso,
@@ -136,6 +137,7 @@ export function StudioEditor({
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
   const [newLinkLabel, setNewLinkLabel] = useState("");
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [mobilePinnedPreview, setMobilePinnedPreview] = useState(true);
   const photoFileRef = useRef<HTMLInputElement>(null);
   const qrFileRef = useRef<HTMLInputElement>(null);
 
@@ -760,18 +762,121 @@ export function StudioEditor({
     <div className="min-h-screen bg-[#fffaf5] text-[#1d1b1a]">
       <SiteHeader user={user} />
 
+      {/* Mobile Sticky Top Bar: Home-style side phone mini preview + quick actions */}
+      <div className="sticky top-[68px] z-30 border-b border-[#eee4da] bg-[#fffaf5]/95 px-4 py-2.5 backdrop-blur-md md:hidden">
+        {mobilePinnedPreview ? (
+          <div className="grid grid-cols-[1fr_132px] items-center gap-3">
+            <div className="min-w-0 space-y-2">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-[#25d366]" />
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#b4453a]">
+                  Live Preview · {event.status}
+                </span>
+              </div>
+              <p className="truncate font-serif text-base font-semibold text-[#1d1b1a]">
+                {event.line1} {event.ampText || "&"} {event.line2}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMobilePreviewOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#1d1b1a] px-3 py-1.5 text-[11px] font-semibold text-white"
+                >
+                  <span>👁️ Live Preview</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobilePinnedPreview(false)}
+                  className="inline-flex cursor-pointer items-center rounded-full border border-[#b4453a] bg-[#fff4ef] px-3 py-1.5 text-[11px] font-semibold text-[#b4453a]"
+                >
+                  Hide mini preview
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleSave()}
+                  disabled={saving}
+                  className="cursor-pointer rounded-full border border-[#eee4da] bg-white px-3 py-1.5 text-[11px] font-semibold disabled:opacity-60"
+                >
+                  {saving ? "Saving…" : "💾 Save"}
+                </button>
+                {event.status === "published" ? (
+                  <button
+                    type="button"
+                    onClick={() => setShareModalOpen(true)}
+                    className="cursor-pointer rounded-full bg-[#1f7a3d] px-3 py-1.5 text-[11px] font-semibold text-white"
+                  >
+                    Published · Share
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPayModalOpen(true)}
+                    className="cursor-pointer rounded-full bg-[#b4453a] px-3 py-1.5 text-[11px] font-semibold text-white"
+                  >
+                    Publish · ₹199
+                  </button>
+                )}
+              </div>
+              <p className="text-[10px] leading-snug text-[#6b6560]">
+                Scroll inside phone → edits below update live.
+              </p>
+            </div>
+
+            <div className="flex justify-end shrink-0">
+              <ScrollablePhoneFrame
+                compact
+                hintLabel="Scroll"
+                frameClassName="relative box-content h-[251px] w-[124px] overflow-hidden rounded-[20px] border-[4px] border-[#111] bg-[#111] shadow-[0_14px_24px_rgba(0,0,0,0.16)]"
+                viewportClassName="h-[760px] w-[375px] origin-top-left scale-[0.331] overflow-y-auto overflow-x-hidden"
+              >
+                <InviteView data={liveInviteData} />
+              </ScrollablePhoneFrame>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setMobilePreviewOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1d1b1a] px-3.5 py-1.5 text-xs font-semibold text-white"
+              >
+                <span>👁️ Live Preview</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobilePinnedPreview(true)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#eee4da] bg-white px-3 py-1.5 text-xs font-semibold text-[#1d1b1a] transition"
+              >
+                See mini preview
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={saving}
+              className="cursor-pointer rounded-full border border-[#eee4da] bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
+            >
+              {saving ? "Saving…" : "💾 Save"}
+            </button>
+          </div>
+        )}
+      </div>
+
       <div className="max-w-[1120px] mx-auto px-6">
         <div className="flex flex-wrap items-center justify-between gap-3 pt-7">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 max-w-full">
+            <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
               <span className="inline-block rounded-full bg-[#fbe9e2] px-3 py-1 text-xs font-semibold text-[#b4453a]">
                 Invite Editor · {event.status}
               </span>
               {allEvents.length > 0 && (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#eee4da] bg-white px-3 py-1">
+                <div className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-[#eee4da] bg-white px-3 py-1">
                   <label
                     htmlFor="studio-invite-select"
-                    className="text-[11px] font-semibold uppercase tracking-wide text-[#6b6560]"
+                    className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-[#6b6560]"
                   >
                     Select Invite:
                   </label>
@@ -782,7 +887,7 @@ export function StudioEditor({
                     onChange={(e) => {
                       router.push(`/studio/${e.target.value}`);
                     }}
-                    className="cursor-pointer bg-transparent text-xs font-semibold text-[#1d1b1a] focus:outline-none"
+                    className="min-w-0 flex-1 truncate cursor-pointer bg-transparent text-xs font-semibold text-[#1d1b1a] focus:outline-none"
                   >
                     {allEvents.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -802,7 +907,7 @@ export function StudioEditor({
                 {creatingEvent ? "Creating…" : "+ New invite"}
               </button>
             </div>
-            <h1 className="mt-1.5 font-serif text-[28px] font-semibold sm:text-[32px]">
+            <h1 className="mt-1.5 break-words font-serif text-[28px] font-semibold sm:text-[32px]">
               {event.line1} {event.ampText || "&"} {event.line2}
             </h1>
           </div>
@@ -854,7 +959,7 @@ export function StudioEditor({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-8 pt-6 pb-16 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_275px] lg:grid-cols-[1fr_340px] gap-6 lg:gap-8 pt-6 pb-16 items-start">
           {/* LEFT: EDITOR PANELS */}
           <div className="space-y-4">
             {/* Occasion */}
@@ -1569,32 +1674,25 @@ export function StudioEditor({
             </div>
           </div>
 
-          {/* RIGHT: STICKY LIVE PHONE PREVIEW */}
-          <div className="lg:sticky lg:top-[88px] flex flex-col items-center">
-            <div className="relative box-content w-[300px] h-[608px] rounded-[36px] border-[10px] border-[#111] bg-[#111] shadow-2xl overflow-hidden">
-              <div className="w-[375px] h-[760px] origin-top-left scale-[0.8] overflow-y-auto overflow-x-hidden">
-                <InviteView data={liveInviteData} />
-              </div>
-            </div>
+          {/* RIGHT: STICKY LIVE PHONE PREVIEW (side-by-side on md+ screens) */}
+          <div className="hidden md:sticky md:top-[84px] md:flex flex-col items-center">
+            <ScrollablePhoneFrame
+              hintLabel="Scroll preview"
+              frameClassName="relative box-content w-[255px] h-[517px] lg:w-[300px] lg:h-[608px] rounded-[30px] lg:rounded-[36px] border-[8px] lg:border-[10px] border-[#111] bg-[#111] shadow-2xl overflow-hidden"
+              viewportClassName="w-[375px] h-[760px] origin-top-left scale-[0.68] lg:scale-[0.8] overflow-y-auto overflow-x-hidden"
+            >
+              <InviteView data={liveInviteData} />
+            </ScrollablePhoneFrame>
             <p className="text-xs text-[#6b6560] mt-2.5 text-center">
-              Live preview — edits update immediately as you type
+              Scroll inside phone · updates live as you edit
             </p>
           </div>
         </div>
       </div>
 
-      {/* Mobile Floating Preview Trigger */}
-      <button
-        type="button"
-        onClick={() => setMobilePreviewOpen(true)}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#1d1b1a] px-5 py-3 text-sm font-semibold text-white shadow-xl lg:hidden cursor-pointer"
-      >
-        <span>👁️ Live Preview</span>
-      </button>
-
       {/* Mobile Live Preview Overlay */}
       {mobilePreviewOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-[#1d1b1a] lg:hidden">
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#1d1b1a] md:hidden">
           <div className="flex items-center justify-between border-b border-white/15 px-4 py-3 text-white">
             <span className="text-sm font-semibold">Live Invite Preview</span>
             <div className="flex items-center gap-2">
@@ -1630,12 +1728,17 @@ export function StudioEditor({
               </button>
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto py-5 flex justify-center">
-            <div className="relative box-content w-[320px] h-[648px] rounded-[36px] border-[8px] border-[#000] bg-[#111] shadow-2xl overflow-hidden shrink-0">
-              <div className="w-[375px] h-[760px] origin-top-left scale-[0.853] overflow-y-auto overflow-x-hidden">
-                <InviteView data={liveInviteData} />
-              </div>
-            </div>
+          <div className="flex-1 overflow-y-auto py-5 flex flex-col items-center">
+            <ScrollablePhoneFrame
+              hintLabel="Scroll preview"
+              frameClassName="relative box-content w-[320px] h-[648px] rounded-[36px] border-[8px] border-[#000] bg-[#111] shadow-2xl overflow-hidden shrink-0"
+              viewportClassName="w-[375px] h-[760px] origin-top-left scale-[0.853] overflow-y-auto overflow-x-hidden"
+            >
+              <InviteView data={liveInviteData} />
+            </ScrollablePhoneFrame>
+            <span className="mt-2 text-xs text-white/70">
+              Scroll inside phone to inspect all sections
+            </span>
           </div>
         </div>
       )}

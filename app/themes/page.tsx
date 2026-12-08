@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { InviteView } from "@/components/invite/InviteView";
+import { ScrollablePhoneFrame } from "@/components/invite/ScrollablePhoneFrame";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getSessionUser } from "@/lib/auth";
 import type { OccasionType } from "@/lib/types";
@@ -87,12 +88,14 @@ export default async function ThemesGalleryPage({
                           key={theme.slug}
                           className="flex flex-col items-center"
                         >
-                          <div className="relative box-content w-[375px] h-[760px] rounded-[44px] border-[12px] border-[#111] bg-[#111] shadow-2xl overflow-hidden">
-                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[120px] h-[26px] bg-[#111] rounded-b-2xl z-10 pointer-events-none" />
-                            <div className="h-full overflow-y-auto overflow-x-hidden">
-                              <InviteView data={demoData} />
-                            </div>
-                          </div>
+                          <ScrollablePhoneFrame
+                            showNotch
+                            hintLabel="Scroll to explore"
+                            frameClassName="relative box-content w-[375px] h-[760px] rounded-[44px] border-[12px] border-[#111] bg-[#111] shadow-2xl overflow-hidden"
+                            viewportClassName="h-full overflow-y-auto overflow-x-hidden"
+                          >
+                            <InviteView data={demoData} />
+                          </ScrollablePhoneFrame>
                           <div className="text-center mt-4 space-y-2">
                             <div className="font-semibold text-[#1d1b1a]">
                               {theme.name}

@@ -6,6 +6,7 @@ import type { AuthUserSummary, OccasionType, ThemeSlug } from "@/lib/types";
 import { OCCASION_LIST, OCCASIONS } from "@/themes/occasions";
 import { buildDemoInvite, getThemesByOccasion } from "@/themes/registry";
 import { InviteView } from "@/components/invite/InviteView";
+import { ScrollablePhoneFrame } from "@/components/invite/ScrollablePhoneFrame";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setAuthUser } from "@/store/slices/authSlice";
@@ -44,23 +45,24 @@ function PhoneScaledPreview({
   const data = buildDemoInvite(themeSlug);
 
   return (
-    <div
-      className={`relative box-content overflow-hidden bg-[#111] border-[#111] ${
+    <ScrollablePhoneFrame
+      interactive={interactive}
+      compact={compact}
+      resetKey={themeSlug}
+      hintLabel={compact ? "Scroll" : "Scroll inside"}
+      frameClassName={`relative box-content overflow-hidden bg-[#111] border-[#111] ${
         compact
           ? "rounded-[20px] border-[4px] shadow-[0_14px_24px_rgba(0,0,0,0.16)]"
           : "rounded-[34px] border-[8px] shadow-[0_24px_30px_rgba(0,0,0,0.18)]"
       }`}
-      style={{ width: `${width}px`, height: `${height}px` }}
+      frameStyle={{ width: `${width}px`, height: `${height}px` }}
+      viewportClassName={`w-[375px] h-[760px] origin-top-left overflow-x-hidden ${
+        interactive ? "overflow-y-auto" : "overflow-hidden"
+      }`}
+      viewportStyle={{ transform: `scale(${scale})` }}
     >
-      <div
-        className={`w-[375px] h-[760px] origin-top-left overflow-x-hidden ${
-          interactive ? "overflow-y-auto" : "overflow-hidden pointer-events-none"
-        }`}
-        style={{ transform: `scale(${scale})` }}
-      >
-        <InviteView data={data} />
-      </div>
-    </div>
+      <InviteView data={data} />
+    </ScrollablePhoneFrame>
   );
 }
 
@@ -299,6 +301,12 @@ export function HomeClient({
                       className="mt-2 text-[11px] font-semibold text-[#b4453a] underline"
                     >
                       {activeHeroTheme.name} demo ↗
+                    </Link>
+                    <Link
+                      href={createHref}
+                      className="mt-2 inline-flex items-center justify-center rounded-full bg-[#b4453a] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95 whitespace-nowrap"
+                    >
+                      Create Invite →
                     </Link>
                   </div>
                 </div>
